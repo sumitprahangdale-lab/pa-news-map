@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protected Area News Map – India</title>
+<meta name="description" content="Protected Area Update news articles mapped across India's protected areas, with 16 editable visualisation types.">
+<link rel="stylesheet" href="css/style.css">
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/mammoth.browser.min.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 2l3 6 6 1-4.5 4.4L18 20l-6-3.2L6 20l1.5-6.6L3 9l6-1z" fill="#2d6a4f"/></svg>
+    <div><b>Protected Area News Map</b><small>India · news articles → maps</small></div>
+  </div>
+  <div id="stats" class="stats"></div>
+  <div class="top-actions">
+    <button id="new-article-btn" class="primary">＋ Add article</button>
+    <button id="export-png" title="Download the current map as PNG">PNG</button>
+    <button id="export-svg" title="Download the current map as editable SVG">SVG</button>
+  </div>
+</header>
+
+<main class="layout">
+  <aside class="sidebar">
+    <nav class="tabs">
+      <button class="tab active" data-tab="viz-panel">Visualise</button>
+      <button class="tab" data-tab="style-panel">Style</button>
+      <button class="tab" data-tab="articles-panel">Articles</button>
+      <button class="tab" data-tab="data-panel">Add / data</button>
+    </nav>
+
+    <section id="viz-panel" class="tab-panel">
+      <div id="views" class="views"></div>
+      <p id="view-desc" class="muted small"></p>
+      <h4>Options for this view</h4>
+      <div id="view-options"></div>
+      <h4>Filters</h4>
+      <form id="filters" onsubmit="return false">
+        <div class="row2">
+          <label class="ctl"><span>From year</span><input id="f-from" type="number"></label>
+          <label class="ctl"><span>To year</span><input id="f-to" type="number"></label>
+        </div>
+        <label class="ctl"><span>Search text</span><input id="f-q" type="search" placeholder="e.g. relocation, camera trap"></label>
+        <label class="ctl"><span>Collection (source file)</span><select id="f-collection"></select></label>
+        <label class="ctl"><span>PA type</span><select id="f-type"><option value="">All types</option><option value="TR">Tiger Reserve</option><option value="NP">National Park</option><option value="WLS">Wildlife Sanctuary</option><option value="BR">Biosphere Reserve</option><option value="CR">Conservation/Community Reserve</option></select></label>
+        <div class="ctl"><span>Themes (none ticked = all)</span><div id="f-themes" class="chips"></div></div>
+        <button type="button" id="f-reset" class="link">Reset filters</button>
+      </form>
+    </section>
+
+    <section id="style-panel" class="tab-panel" hidden>
+      <div id="style-controls"></div>
+      <div class="row">
+        <button id="export-style">Save style</button>
+        <label class="btn">Load style<input id="import-style" type="file" accept=".json" hidden></label>
+        <button id="reset-style" class="link">Reset style</button>
+      </div>
+    </section>
+
+    <section id="articles-panel" class="tab-panel" hidden>
+      <div id="selection" hidden></div>
+      <h4>All articles (current filters)</h4>
+      <div id="article-list"></div>
+    </section>
+
+    <section id="data-panel" class="tab-panel" hidden>
+      <details id="add-section" class="group" open>
+        <summary id="form-title">Add an article</summary>
+        <form id="article-form">
+          <label class="ctl"><span>Headline *</span><input name="headline" required></label>
+          <div class="row2">
+            <label class="ctl"><span>Issue no.</span><input name="issue" placeholder="e.g. 163"></label>
+            <label class="ctl"><span>Published</span><input name="date" placeholder="Apr-24 or 2024-04"></label>
+          </div>
+          <label class="ctl"><span>Article text *</span><textarea name="description" rows="7" required placeholder="Paste the article. Protected areas and themes are detected while you type."></textarea></label>
+          <div class="ctl"><span>Protected areas detected (untick to remove)</span><div id="det-pas" class="chips"></div>
+            <select id="add-pa-select"></select><div id="new-cands" class="chips"></div></div>
+          <div class="ctl"><span>Themes</span><div id="det-themes" class="chips"></div></div>
+          <div class="row2">
+            <label class="ctl"><span>Collection / file</span><input name="collection" list="collections" placeholder="e.g. Achanakmar WLS TR"></label>
+            <label class="ctl"><span>Source</span><input name="source"></label>
+          </div>
+          <label class="ctl"><span>Link (optional)</span><input name="url" type="url" placeholder="https://"></label>
+          <div class="row"><button class="primary" type="submit">Save article</button><button type="reset" id="form-clear">Clear</button></div>
+        </form>
+      </details>
+
+      <details class="group">
+        <summary>Import articles from a file</summary>
+        <p class="small muted">Word (.docx) with the PA Update table (Issue No. | Published On | Headline | Description), CSV with columns <code>issue,date,headline,description,collection,url</code>, or JSON.</p>
+        <label class="btn">Choose files…<input id="import-file" type="file" accept=".docx,.csv,.json" multiple hidden></label>
+        <div id="import-preview"></div>
+      </details>
+
+      <details id="pa-section" class="group">
+        <summary id="pa-form-title">Add a protected area</summary>
+        <form id="pa-form">
+          <label class="ctl"><span>Name *</span><input name="name" required></label>
+          <div class="row2">
+            <label class="ctl"><span>Type</span><input name="type" list="pa-types" placeholder="TR, NP, WLS, BR"></label>
+            <label class="ctl"><span>Area (km²)</span><input name="area" type="number" step="any"></label>
+          </div>
+          <label class="ctl"><span>State(s), comma-separated</span><input name="states" list="datalist-states"></label>
+          <div class="row2">
+            <label class="ctl"><span>Latitude</span><input name="lat" type="number" step="any"></label>
+            <label class="ctl"><span>Longitude</span><input name="lon" type="number" step="any"></label>
+          </div>
+          <button type="button" id="pa-pick">📍 Pick location on map</button>
+          <label class="ctl"><span>Other names used in articles (separate with ;)</span><input name="aliases" placeholder="Achanakmar; Achanakmar WLS"></label>
+          <div class="row"><button class="primary" type="submit">Save protected area</button><button type="button" id="pa-delete" class="danger" hidden>Delete</button></div>
+        </form>
+        <h4>Gazetteer</h4>
+        <input id="pa-search" type="search" placeholder="Search protected areas">
+        <ul id="pa-list" class="pa-list"></ul>
+      </details>
+
+      <details class="group">
+        <summary>Protected area boundaries (polygons)</summary>
+        <p class="small muted">Upload a GeoJSON of PA polygons (for example a WDPA or state forest department export, in WGS84). Features are matched to protected areas by their <code>NAME</code>, <code>name</code> or <code>pa_id</code> property and replace the approximate circles.</p>
+        <div class="row"><label class="btn">Upload GeoJSON<input id="boundary-file" type="file" accept=".geojson,.json" hidden></label><button id="boundary-clear" class="link">Remove</button></div>
+      </details>
+
+      <details class="group" open>
+        <summary>Save to GitHub</summary>
+        <p class="small">Your additions are stored in this browser only. To publish them, download the data files and replace the ones in your repo's <code>data/</code> folder, then commit.</p>
+        <div class="row"><button id="export-data" class="primary">Download data files</button><button id="reset-local" class="danger">Clear browser changes</button></div>
+        <p id="storage-warn" class="warn small" hidden>Browser storage is full (large boundary files?). Download your data files now so nothing is lost.</p>
+      </details>
+    </section>
+  </aside>
+
+  <section id="stage" class="stage">
+    <svg id="map" role="img" aria-label="Map of protected-area news articles"></svg>
+    <div class="zoom-ctl"><button id="zoom-in" title="Zoom in">＋</button><button id="zoom-out" title="Zoom out">－</button><button id="zoom-reset" title="Reset view">⟲</button></div>
+    <div id="tooltip" class="tooltip" hidden></div>
+    <div id="pick-hint" class="pick-hint" hidden>Click on the map to place the protected area · Esc to cancel</div>
+    <div id="loading" class="loading">Loading map…</div>
+    <div id="flash" class="flash" hidden></div>
+  </section>
+</main>
+<datalist id="pa-types"><option value="TR"><option value="NP"><option value="WLS"><option value="BR"><option value="CR"><option value="WLS, TR"><option value="NP, TR"></datalist>
+<datalist id="datalist-states"></datalist><datalist id="collections"></datalist>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

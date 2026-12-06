@@ -1,0 +1,648 @@
+[
+ {
+  "id": "achanakmar",
+  "name": "Achanakmar Tiger Reserve",
+  "type": "WLS, TR",
+  "states": [
+   "Chhattisgarh"
+  ],
+  "lat": 22.53,
+  "lon": 81.75,
+  "area_km2": 914,
+  "aliases": [
+   "Achanakmar WLS",
+   "Achanakmar TR",
+   "Achanakmar NP",
+   "Achanakmar"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "achanakmar-amarkantak-br",
+  "name": "Achanakmar-Amarkantak Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Chhattisgarh",
+   "Madhya Pradesh"
+  ],
+  "lat": 22.62,
+  "lon": 81.7,
+  "area_km2": 3835.51,
+  "aliases": [
+   "Achanakmar-Amarkantak",
+   "Achanakmar – Amarkantak",
+   "Achanakmar â€“ Amarkantak",
+   "Achanakmar - Amarkantak"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "anamalai",
+  "name": "Anamalai (Indira Gandhi) WLS & NP",
+  "type": "WLS, NP, TR",
+  "states": [
+   "Tamil Nadu"
+  ],
+  "lat": 10.4,
+  "lon": 77.05,
+  "area_km2": 958,
+  "aliases": [
+   "Anamalai",
+   "Indira Gandhi WLS",
+   "Indira Gandhi WLS and NP",
+   "Indira Gandhi NP"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "mudumalai",
+  "name": "Mudumalai WLS & NP",
+  "type": "WLS, NP, TR",
+  "states": [
+   "Tamil Nadu"
+  ],
+  "lat": 11.58,
+  "lon": 76.55,
+  "area_km2": 321,
+  "aliases": [
+   "Mudumalai"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "parambikulam",
+  "name": "Parambikulam WLS",
+  "type": "WLS, TR",
+  "states": [
+   "Kerala"
+  ],
+  "lat": 10.43,
+  "lon": 76.78,
+  "area_km2": 643,
+  "aliases": [
+   "Parambikulam"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "udanti",
+  "name": "Udanti WLS",
+  "type": "WLS",
+  "states": [
+   "Chhattisgarh"
+  ],
+  "lat": 20.15,
+  "lon": 82.35,
+  "area_km2": 237,
+  "aliases": [
+   "Udanti"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "sitanadi",
+  "name": "Sitanadi WLS",
+  "type": "WLS",
+  "states": [
+   "Chhattisgarh"
+  ],
+  "lat": 20.2,
+  "lon": 81.95,
+  "area_km2": 553,
+  "aliases": [
+   "Sitanadi",
+   "Sita Nadi"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "udanti-sitanadi",
+  "name": "Udanti-Sitanadi Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Chhattisgarh"
+  ],
+  "lat": 20.2,
+  "lon": 82.1,
+  "area_km2": 1842,
+  "aliases": [
+   "Udanti-Sitanadi",
+   "Udanti Sitanadi",
+   "Udanti-Sita Nadi"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "satkosia",
+  "name": "Satkosia WLS / TR",
+  "type": "WLS, TR",
+  "states": [
+   "Odisha"
+  ],
+  "lat": 20.6,
+  "lon": 84.85,
+  "area_km2": 963,
+  "aliases": [
+   "Satkosia"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "dandeli",
+  "name": "Dandeli WLS",
+  "type": "WLS",
+  "states": [
+   "Karnataka"
+  ],
+  "lat": 15.15,
+  "lon": 74.6,
+  "area_km2": 886,
+  "aliases": [
+   "Dandeli"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "anshi",
+  "name": "Anshi NP",
+  "type": "NP",
+  "states": [
+   "Karnataka"
+  ],
+  "lat": 14.98,
+  "lon": 74.38,
+  "area_km2": 340,
+  "aliases": [
+   "Anshi"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "kali-tr",
+  "name": "Kali (Dandeli-Anshi) Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Karnataka"
+  ],
+  "lat": 15.05,
+  "lon": 74.5,
+  "area_km2": 1097,
+  "aliases": [
+   "Dandeli-Anshi",
+   "Anshi-Dandeli",
+   "Kali TR"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "kaziranga",
+  "name": "Kaziranga NP",
+  "type": "NP, TR",
+  "states": [
+   "Assam"
+  ],
+  "lat": 26.65,
+  "lon": 93.35,
+  "area_km2": 1173,
+  "aliases": [
+   "Kaziranga"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "sanjay-dubri",
+  "name": "Sanjay-Dubri Tiger Reserve",
+  "type": "NP, WLS, TR",
+  "states": [
+   "Madhya Pradesh"
+  ],
+  "lat": 24.05,
+  "lon": 81.9,
+  "area_km2": 1675,
+  "aliases": [
+   "Sanjay-Dubri",
+   "Sanjay Dubri",
+   "Sanjay NP",
+   "Sanjay NP & Sanjay Dubri"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "kanchenjunga-br",
+  "name": "Khangchendzonga Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Sikkim"
+  ],
+  "lat": 27.65,
+  "lon": 88.3,
+  "area_km2": 2620,
+  "aliases": [
+   "Kanchenjunga",
+   "Khangchendzonga",
+   "Kanchenjunga Biosphere Reserve"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "nilgiri-br",
+  "name": "Nilgiri Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Tamil Nadu",
+   "Kerala",
+   "Karnataka"
+  ],
+  "lat": 11.4,
+  "lon": 76.6,
+  "area_km2": 5520,
+  "aliases": [
+   "Nilgiris",
+   "Nilgiri Biosphere"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "gulf-of-mannar-br",
+  "name": "Gulf of Mannar Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Tamil Nadu"
+  ],
+  "lat": 9.15,
+  "lon": 79.05,
+  "area_km2": 10500,
+  "aliases": [
+   "Gulf of Mannar"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "sundarbans-br",
+  "name": "Sundarbans Biosphere Reserve",
+  "type": "BR, TR",
+  "states": [
+   "West Bengal"
+  ],
+  "lat": 21.95,
+  "lon": 88.85,
+  "area_km2": 9630,
+  "aliases": [
+   "Sundarbans",
+   "Sunderbans"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "nanda-devi-br",
+  "name": "Nanda Devi Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Uttarakhand"
+  ],
+  "lat": 30.4,
+  "lon": 79.85,
+  "area_km2": 5860,
+  "aliases": [
+   "Nanda Devi"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "nokrek-br",
+  "name": "Nokrek Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Meghalaya"
+  ],
+  "lat": 25.68,
+  "lon": 90.3,
+  "area_km2": 820,
+  "aliases": [
+   "Nokrek"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "pachmarhi-br",
+  "name": "Pachmarhi Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Madhya Pradesh"
+  ],
+  "lat": 22.45,
+  "lon": 78.4,
+  "area_km2": 4926,
+  "aliases": [
+   "Pachmarhi"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "similipal",
+  "name": "Similipal NP / TR / BR",
+  "type": "NP, TR, BR",
+  "states": [
+   "Odisha"
+  ],
+  "lat": 21.75,
+  "lon": 86.35,
+  "area_km2": 2750,
+  "aliases": [
+   "Similipal",
+   "Simlipal"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "great-nicobar-br",
+  "name": "Great Nicobar Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Andaman & Nicobar"
+  ],
+  "lat": 7.0,
+  "lon": 93.85,
+  "area_km2": 885,
+  "aliases": [
+   "Great Nicobar"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "agasthyamala-br",
+  "name": "Agasthyamala Biosphere Reserve",
+  "type": "BR",
+  "states": [
+   "Kerala",
+   "Tamil Nadu"
+  ],
+  "lat": 8.6,
+  "lon": 77.2,
+  "area_km2": 3500,
+  "aliases": [
+   "Agasthyamala",
+   "Agasthyamalai"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "nagarjunsagar-srisailam",
+  "name": "Nagarjunsagar-Srisailam Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Andhra Pradesh"
+  ],
+  "lat": 16.1,
+  "lon": 78.9,
+  "area_km2": 3728,
+  "aliases": [
+   "Nagarjunsagar-Srisailam",
+   "Nagarjunasagar-Srisailam",
+   "Nagarjunsagar"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "sariska",
+  "name": "Sariska Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Rajasthan"
+  ],
+  "lat": 27.3,
+  "lon": 76.4,
+  "area_km2": 1213,
+  "aliases": [
+   "Sariska"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "pench-mp",
+  "name": "Pench Tiger Reserve (MP)",
+  "type": "TR",
+  "states": [
+   "Madhya Pradesh"
+  ],
+  "lat": 21.75,
+  "lon": 79.3,
+  "area_km2": 1180,
+  "aliases": [
+   "Pench"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "panna",
+  "name": "Panna Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Madhya Pradesh"
+  ],
+  "lat": 24.7,
+  "lon": 80.0,
+  "area_km2": 1598,
+  "aliases": [
+   "Panna"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "bandhavgarh",
+  "name": "Bandhavgarh Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Madhya Pradesh"
+  ],
+  "lat": 23.7,
+  "lon": 81.0,
+  "area_km2": 1536,
+  "aliases": [
+   "Bandhavgarh"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "bhadra",
+  "name": "Bhadra Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Karnataka"
+  ],
+  "lat": 13.6,
+  "lon": 75.6,
+  "area_km2": 1064,
+  "aliases": [
+   "Bhadra"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "sathyamangalam",
+  "name": "Sathyamangalam Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Tamil Nadu"
+  ],
+  "lat": 11.6,
+  "lon": 77.25,
+  "area_km2": 1411,
+  "aliases": [
+   "Sathyamangalam"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "melghat",
+  "name": "Melghat Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Maharashtra"
+  ],
+  "lat": 21.45,
+  "lon": 77.2,
+  "area_km2": 2768,
+  "aliases": [
+   "Melghat"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "kawal",
+  "name": "Kawal Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Telangana"
+  ],
+  "lat": 19.1,
+  "lon": 78.9,
+  "area_km2": 2016,
+  "aliases": [
+   "Kawal"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "amrabad",
+  "name": "Amrabad Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Telangana"
+  ],
+  "lat": 16.4,
+  "lon": 78.8,
+  "area_km2": 2611,
+  "aliases": [
+   "Amrabad"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "mukundra",
+  "name": "Mukundra Hills Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Rajasthan"
+  ],
+  "lat": 24.9,
+  "lon": 75.85,
+  "area_km2": 759,
+  "aliases": [
+   "Mukundra"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "bor",
+  "name": "Bor Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Maharashtra"
+  ],
+  "lat": 21.0,
+  "lon": 78.7,
+  "area_km2": 138,
+  "aliases": [
+   "Bor"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "palamau",
+  "name": "Palamau Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "Jharkhand"
+  ],
+  "lat": 23.8,
+  "lon": 84.2,
+  "area_km2": 1130,
+  "aliases": [
+   "Palamu",
+   "Palamau"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "buxa",
+  "name": "Buxa Tiger Reserve",
+  "type": "TR",
+  "states": [
+   "West Bengal"
+  ],
+  "lat": 26.7,
+  "lon": 89.55,
+  "area_km2": 758,
+  "aliases": [
+   "Buxa"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "nagarahole",
+  "name": "Nagarahole NP / TR",
+  "type": "NP, TR",
+  "states": [
+   "Karnataka"
+  ],
+  "lat": 12.05,
+  "lon": 76.15,
+  "area_km2": 1206,
+  "aliases": [
+   "Nagarahole",
+   "Nagarhole"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "gir",
+  "name": "Gir NP & WLS",
+  "type": "NP, WLS",
+  "states": [
+   "Gujarat"
+  ],
+  "lat": 21.13,
+  "lon": 70.8,
+  "area_km2": 1412,
+  "aliases": [
+   "Gir"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ },
+ {
+  "id": "dudhwa",
+  "name": "Dudhwa NP / TR",
+  "type": "NP, TR",
+  "states": [
+   "Uttar Pradesh"
+  ],
+  "lat": 28.5,
+  "lon": 80.7,
+  "area_km2": 2201,
+  "aliases": [
+   "Dudhwa"
+  ],
+  "location_note": "approximate centroid - replace with WDPA/official boundary for precise work"
+ }
+]
