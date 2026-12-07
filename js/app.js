@@ -1,4 +1,5 @@
 import { THEMES, OTHER_THEME, themeById, PA_TYPES, detectPAs, detectThemes, parseDate, parseDocx, parseCSV, hashId, fixMojibake, findNewPACandidates } from './extract.js';
+import { loadSettings, saveSettings, forgetToken, testConnection, publish } from './github.js';
 import { VIEWS, SEQ_SCHEMES, CAT_SCHEMES, BIVAR_SCHEMES, drawBoundaries, drawLegend, themeColor } from './viz.js';
 const d3 = window.d3;
 const $ = s => document.querySelector(s);
@@ -32,7 +33,7 @@ const PRESETS = {
 const S = {
   base: { articles: [], pas: [] }, local: { articles: {}, pas: {}, deletedA: [], deletedP: [], style: {}, view: 'thematic', boundaries: null },
   geo: {}, style: { ...DEFAULT_STYLE }, view: 'thematic', filters: { from: null, to: null, themes: new Set(), collection: '', q: '', type: '' },
-  selection: null, editing: null, pickCb: null, zoomT: d3.zoomIdentity,
+  selection: null, editing: null, pickCb: null, zoomT: d3.zoomIdentity, sources: new Map(),
 };
 function saveLocal() {
   S.local.style = diffStyle(); S.local.view = S.view;
@@ -462,21 +463,25 @@ $('#article-form').addEventListener('submit', e => {
   if (!same(pasSel, auto)) a.pas_manual = pasSel;
   if (!same(themesSel, autoT)) a.themes_manual = themesSel;
   S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id);
-  saveLocal(); S.editing = null; f.reset(); formState = { pas: null, themes: null }; updateDetections();
+  dataChanged(); S.editing = null; f.reset(); formState = { pas: null, themes: null }; updateDetections();
   flash(`Saved “${a.headline}”. ${pasSel.length} PA(s) linked.`); buildFilters(); render();
 });
 $('#form-clear').addEventListener('click', () => { S.editing = null; formState = { pas: null, themes: null }; $('#form-title').textContent = 'Add an article'; setTimeout(updateDetections); });
 function deleteArticle(id) {
   const a = D.articlesAll.find(x => x.id === id); if (!a || !confirm(`Delete “${a.headline}” from this browser's data?`)) return;
   delete S.local.articles[id]; if (S.base.articles.some(x => x.id === id)) S.local.deletedA.push(id);
-  saveLocal(); render();
+  dataChanged(); render();
 }
 function flash(msg) { const t = $('#flash'); t.textContent = msg; t.hidden = false; clearTimeout(t._h); t._h = setTimeout(() => (t.hidden = true), 3500); }
 
 /* ------------------------------------------------------------------ file import */
-let pending = [];
-$('#import-file').addEventListener('change', async e => {
-  const files = [...e.target.files]; pending = [];
+let pending = [], pendingFiles = [];
+$('#import-file').addEventListener('change', async e => { await importFiles([...e.target.files]); e.target.value = ''; });
+async function importFiles(files) {
+  files = files.filter(f => /\.(docx|csv|json)$/i.test(f.name));
+  if (!files.length) { flash('Only .docx, .csv or .json files can be imported.'); return; }
+  pending = []; pendingFiles = files.filter(f => /\.docx$/i.test(f.name));
+  switchTab('data-panel'); document.querySelector('#import-preview').closest('details').open = true;
   for (const f of files) {
     try {
       if (/\.docx$/i.test(f.name)) pending.push(...(await parseDocx(f)));
@@ -489,13 +494,13 @@ $('#import-file').addEventListener('change', async e => {
   $('#import-preview').innerHTML = pending.length ? `<p><b>${pending.length}</b> articles found${pending.filter(a => existing.has(a.id)).length ? ` (${pending.filter(a => existing.has(a.id)).length} already in your data — they will be updated)` : ''}.</p>
     <ol class="small">${pending.map(a => `<li>${esc(a.published_raw || a.date)} – ${esc(a.headline)} <span class="muted">→ ${detectPAs(a.headline + ' ' + a.description, pas).map(h => pas.find(p => p.id === h.id).name).join(', ') || 'no PA detected'}</span></li>`).join('')}</ol>
     ${cands.length ? `<div class="small">PAs named in these articles that are not in the gazetteer yet (click to add &amp; place on the map):</div>${cands.map(c => `<button type="button" class="chip cand" data-name="${esc(c)}">＋ ${esc(c)}</button>`).join('')}` : ''}
-    <div class="row"><button class="primary" id="import-confirm">Import ${pending.length} articles</button><button id="import-cancel">Cancel</button></div>` : '<p class="muted">No article table found. The file needs columns like Issue No. | Published On | Headline | Description.</p>';
-  e.target.value = '';
-});
+    <div class="row"><button class="primary" id="import-confirm">Import ${pending.length} articles${GH.connected && GH.s.auto ? ' and publish' : ''}</button><button id="import-cancel">Cancel</button></div>` : '<p class="muted">No article table found. The file needs columns like Issue No. | Published On | Headline | Description.</p>';
+  $('#import-preview').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
 $('#import-preview').addEventListener('click', e => {
   if (e.target.closest('.cand')) openPAForm(null, e.target.closest('.cand').dataset.name);
-  if (e.target.id === 'import-confirm') { pending.forEach(a => { S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id); }); saveLocal(); flash(`Imported ${pending.length} articles.`); pending = []; $('#import-preview').innerHTML = ''; buildFilters(); render(); }
-  if (e.target.id === 'import-cancel') { pending = []; $('#import-preview').innerHTML = ''; }
+  if (e.target.id === 'import-confirm') { pending.forEach(a => { S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id); }); pendingFiles.forEach(f => S.sources.set(f.name, f)); pendingFiles = []; dataChanged(); flash(`Imported ${pending.length} articles.`); pending = []; $('#import-preview').innerHTML = ''; buildFilters(); render(); }
+  if (e.target.id === 'import-cancel') { pending = []; pendingFiles = []; $('#import-preview').innerHTML = ''; }
 });
 
 /* ------------------------------------------------------------------ protected-area form */
@@ -527,11 +532,11 @@ $('#pa-form').addEventListener('submit', e => {
   const p = { id, name: f.name.value.trim(), type: f.type.value.trim(), states, lat, lon, area_km2: +f.area.value || null, aliases: f.aliases.value.split(';').map(s => s.trim()).filter(Boolean), location_note: f.dataset.id ? (allPAs().find(x => x.id === id)?.location_note || '') : 'added by user' };
   S.local.pas[id] = p; S.local.deletedP = S.local.deletedP.filter(x => x !== id);
   if (S.geo.districts) assignDistricts();
-  saveLocal(); flash(`Saved ${p.name}. Articles that mention it are now linked automatically.`); buildPAList(); updateDetections(); render();
+  dataChanged(); flash(`Saved ${p.name}. Articles that mention it are now linked automatically.`); buildPAList(); updateDetections(); render();
 });
 $('#pa-delete').addEventListener('click', () => {
   const id = $('#pa-form').dataset.id; if (!id || !confirm('Delete this protected area from your data?')) return;
-  delete S.local.pas[id]; if (S.base.pas.some(p => p.id === id)) S.local.deletedP.push(id); saveLocal(); $('#pa-form').reset(); buildPAList(); render();
+  delete S.local.pas[id]; if (S.base.pas.some(p => p.id === id)) S.local.deletedP.push(id); dataChanged(); $('#pa-form').reset(); buildPAList(); render();
 });
 function buildPAList() {
   const q = ($('#pa-search').value || '').toLowerCase();
@@ -548,7 +553,7 @@ $('#boundary-file').addEventListener('change', async e => {
     const gj = JSON.parse(await f.text()); if (!gj.features) throw new Error('Not a GeoJSON FeatureCollection');
     rewindFC(gj);
     S.local.boundaries = gj; const m = matchPAShapes(allPAs().map(p => ({ ...p, aliases: p.aliases || [] })));
-    saveLocal(); flash(`${gj.features.length} shapes loaded, ${Object.keys(m).length} matched to protected areas by name.`); render();
+    dataChanged(); flash(`${gj.features.length} shapes loaded, ${Object.keys(m).length} matched to protected areas by name.`); render();
   } catch (err) { alert('Could not read boundaries: ' + err.message); }
   e.target.value = '';
 });
@@ -562,21 +567,21 @@ function rewind(g) {
   return g;
 }
 const rewindFC = fc => { fc.features = fc.features.filter(f => f.geometry); fc.features.forEach(f => (f.geometry = rewind(f.geometry))); return fc; };
-$('#boundary-clear').addEventListener('click', () => { S.local.boundaries = null; saveLocal(); render(); });
+$('#boundary-clear').addEventListener('click', () => { S.local.boundaries = null; dataChanged(); render(); });
 
 /* ------------------------------------------------------------------ boot */
 async function boot() {
   try { Object.assign(S.local, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { }
   S.style = { ...DEFAULT_STYLE, ...S.local.style }; S.view = S.local.view || 'thematic';
-  const j = u => fetch(u).then(r => (r.ok ? r.json() : null)).catch(() => null);
-  const [pas, arts, country, states, paB] = await Promise.all([j('data/protected_areas.json'), j('data/articles.json'), j('data/india_country.geojson'), j('data/india_states.geojson'), j('data/pa_boundaries.geojson')]);
+  const v = Date.now(), j = u => fetch(u + (u.endsWith('.json') ? '?v=' + v : '')).then(r => (r.ok ? r.json() : null)).catch(() => null);
+  const [pas, arts, country, states, paB] = await Promise.all([j('data/protected_areas.json'), j('data/articles.json'), j('data/india_country.geojson'), j('data/india_states.geojson'), j('data/pa_boundaries.geojson?v=' + v)]);
   if (!country) { $('#loading').textContent = 'Could not load map data. Open the site through a web server (GitHub Pages or "python -m http.server"), not by double-clicking index.html.'; return; }
   S.base = { pas: pas || [], articles: arts || [] }; rewindFC(country); rewindFC(states);
   S.geo = { country: country.features[0], states, stateMesh: { type: 'MultiLineString', coordinates: states.features.flatMap(f => (f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates.flat())) } };
   if (paB) S.geo.paBoundaries = rewindFC(paB);
   if (S.style.showDistricts || S.style.unit === 'district') await ensureDistricts();
   derive(); buildViewPicker(); buildFilters(); buildStyle(); buildPAList(); updateDetections();
-  $('#loading').hidden = true; render();
+  $('#loading').hidden = true; render(); initGitHub();
   new ResizeObserver(() => { clearTimeout(boot._r); boot._r = setTimeout(render, 120); }).observe($('#stage'));
 }
 $('#zoom-in').addEventListener('click', () => svg.transition().call(zoom.scaleBy, 1.5));
@@ -585,3 +590,88 @@ $('#zoom-reset').addEventListener('click', () => svg.transition().call(zoom.tran
 $('#new-article-btn').addEventListener('click', () => openArticleForm(null));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.pickCb) { S.pickCb = null; $('#stage').classList.remove('picking'); $('#pick-hint').hidden = true; } });
 boot();
+
+/* ------------------------------------------------------------------ drag & drop files anywhere */
+let dragDepth = 0;
+window.addEventListener('dragenter', e => { if (![...(e.dataTransfer?.types || [])].includes('Files')) return; e.preventDefault(); dragDepth++; $('#drop-overlay').hidden = false; $('#drop-zone').classList.add('over'); });
+window.addEventListener('dragover', e => { if ([...(e.dataTransfer?.types || [])].includes('Files')) e.preventDefault(); });
+window.addEventListener('dragleave', () => { if (--dragDepth <= 0) { dragDepth = 0; $('#drop-overlay').hidden = true; $('#drop-zone').classList.remove('over'); } });
+window.addEventListener('drop', e => {
+  if (!e.dataTransfer?.files?.length) return; e.preventDefault(); dragDepth = 0;
+  $('#drop-overlay').hidden = true; $('#drop-zone').classList.remove('over');
+  const files = [...e.dataTransfer.files];
+  if (files.length === 1 && /\.(geo)?json$/i.test(files[0].name) && /geojson$/i.test(files[0].name)) { const dt = new DataTransfer(); dt.items.add(files[0]); $('#boundary-file').files = dt.files; $('#boundary-file').dispatchEvent(new Event('change')); return; }
+  importFiles(files);
+});
+
+/* ------------------------------------------------------------------ GitHub publishing */
+const GH = { s: null, connected: false, busy: false, timer: null, last: null, error: null };
+const pendingCount = () => Object.keys(S.local.articles).length + S.local.deletedA.length + Object.keys(S.local.pas).length + S.local.deletedP.length + (S.local.boundaries ? 1 : 0) + S.sources.size;
+
+function dataChanged() {
+  saveLocal(); updateSync();
+  if (GH.connected && GH.s.auto) { clearTimeout(GH.timer); GH.timer = setTimeout(doPublish, 1200); }
+}
+function updateSync() {
+  const n = pendingCount(), b = $('#sync-badge'), st = $('#gh-status');
+  b.hidden = !GH.connected && !n;
+  b.className = 'sync-badge ' + (GH.error ? 'err' : GH.busy || n ? 'pending' : 'ok');
+  b.textContent = GH.busy ? 'Publishing…' : GH.error ? 'Publish failed – retry' : n ? (GH.connected ? `Publish ${n} change${n > 1 ? 's' : ''}` : `${n} unpublished change${n > 1 ? 's' : ''}`) : 'All changes published';
+  $('#gh-connect').hidden = GH.connected; $('#gh-connected').hidden = !GH.connected;
+  st.className = 'gh-status ' + (GH.error ? 'err' : GH.busy ? 'busy' : GH.connected ? 'ok' : '');
+  st.innerHTML = GH.error ? `${GH.connected ? 'Could not publish' : 'Could not connect'}: ${esc(GH.error)}`
+    : GH.busy ? 'Publishing to GitHub…'
+    : GH.connected ? `Connected to <b>${esc(GH.s.owner)}/${esc(GH.s.repo)}</b> (${esc(GH.s.branch)}).<br>${n ? `${n} change${n > 1 ? 's' : ''} waiting to be published.` : 'Everything is published.'}${GH.last ? `<br>Last commit: <a href="${esc(GH.last)}" target="_blank" rel="noopener">view on GitHub ↗</a> · the live site refreshes in about a minute.` : ''}`
+    : `Not connected. ${n ? `${n} change${n > 1 ? 's are' : ' is'} saved only in this browser.` : ''}`;
+}
+async function doPublish() {
+  if (!GH.connected || GH.busy) return;
+  if (!pendingCount()) { updateSync(); return; }
+  GH.busy = true; GH.error = null; updateSync();
+  // snapshot, so edits made while publishing stay pending instead of being lost
+  const snap = { articles: { ...S.local.articles }, deletedA: [...S.local.deletedA], pas: { ...S.local.pas }, deletedP: [...S.local.deletedP], boundaries: S.local.boundaries, sources: new Map(S.sources) };
+  const parts = [];
+  const na = Object.keys(snap.articles).length, np = Object.keys(snap.pas).length;
+  if (na) parts.push(`${na} article${na > 1 ? 's' : ''}`); if (np) parts.push(`${np} protected area${np > 1 ? 's' : ''}`);
+  if (snap.deletedA.length + snap.deletedP.length) parts.push(`${snap.deletedA.length + snap.deletedP.length} deletion(s)`);
+  if (snap.boundaries) parts.push('PA boundaries'); if (snap.sources.size) parts.push(`${snap.sources.size} source file(s)`);
+  try {
+    const res = await publish(GH.s, { ...snap, message: `Update via website: ${parts.join(', ')}` });
+    S.base.articles = res.articles; S.base.pas = res.pas;
+    for (const [id, a] of Object.entries(snap.articles)) if (S.local.articles[id] === a) delete S.local.articles[id];
+    for (const [id, p] of Object.entries(snap.pas)) if (S.local.pas[id] === p) delete S.local.pas[id];
+    S.local.deletedA = S.local.deletedA.filter(id => !snap.deletedA.includes(id));
+    S.local.deletedP = S.local.deletedP.filter(id => !snap.deletedP.includes(id));
+    if (snap.boundaries && S.local.boundaries === snap.boundaries) { S.geo.paBoundaries = snap.boundaries; S.local.boundaries = null; }
+    for (const k of snap.sources.keys()) S.sources.delete(k);
+    if (S.geo.districts) assignDistricts();
+    GH.last = res.commitUrl || GH.last; saveLocal();
+    flash(res.unchanged ? 'Nothing new to publish – the repo already has these changes.' : 'Published to GitHub. The live site updates in about a minute.');
+    buildFilters(); buildPAList(); render();
+  } catch (e) {
+    GH.error = e.status === 401 ? 'the token is invalid or expired' : e.status === 403 || e.status === 404 ? 'the token has no write access to this repo' : e.message;
+  }
+  GH.busy = false; updateSync();
+  if (!GH.error && pendingCount() && GH.s.auto) { clearTimeout(GH.timer); GH.timer = setTimeout(doPublish, 1200); }
+}
+async function connect(silent) {
+  const s = GH.s;
+  try { await testConnection(s); GH.connected = true; GH.error = null; saveSettings(s); if (!silent) flash(`Connected to ${s.owner}/${s.repo}.`); if (pendingCount() && s.auto) doPublish(); }
+  catch (e) { GH.connected = false; if (!silent) GH.error = e.status === 401 ? 'the token is invalid or expired' : e.message; }
+  updateSync();
+}
+function initGitHub() {
+  GH.s = loadSettings();
+  $('#gh-owner').value = GH.s.owner; $('#gh-repo').value = GH.s.repo; $('#gh-branch').value = GH.s.branch;
+  $('#gh-remember').checked = !!GH.s.remember; $('#gh-auto').checked = GH.s.auto;
+  $('#gh-connect-btn').addEventListener('click', () => {
+    Object.assign(GH.s, { owner: $('#gh-owner').value.trim(), repo: $('#gh-repo').value.trim(), branch: $('#gh-branch').value.trim() || 'main', token: $('#gh-token').value.trim(), remember: $('#gh-remember').checked });
+    $('#gh-token').value = ''; GH.error = null; connect(false);
+  });
+  $('#gh-auto').addEventListener('change', e => { GH.s.auto = e.target.checked; saveSettings(GH.s); if (GH.s.auto) doPublish(); });
+  $('#gh-publish').addEventListener('click', doPublish);
+  $('#gh-disconnect').addEventListener('click', () => { forgetToken(GH.s); GH.connected = false; GH.error = null; updateSync(); });
+  $('#sync-badge').addEventListener('click', () => { if (GH.connected) doPublish(); else { switchTab('data-panel'); $('#gh-section').open = true; $('#gh-section').scrollIntoView({ behavior: 'smooth' }); } });
+  updateSync();
+  if (GH.s.token) connect(true);
+}

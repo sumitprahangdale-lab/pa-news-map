@@ -52,9 +52,26 @@ highlighted in the text.
 
 ## Adding new articles and protected areas
 
-**In the browser (quick):** open *Add / data*, then paste an article or import a `.docx` or `.csv`.
-Changes are kept in your browser's local storage. To publish them, click **Download data files**,
-replace `data/articles.json` and `data/protected_areas.json` in the repo, and commit.
+**On the website, published automatically (recommended):**
+
+1. Create a token once at <https://github.com/settings/personal-access-tokens/new>:
+   *Repository access → Only select repositories → `pa-news-map`*,
+   *Permissions → Contents → Read and write*. Set an expiry date you're comfortable with.
+2. On the website open *Add / data → Publish to GitHub*, paste the token and click **Connect**.
+   Tick *Remember on this computer* only on your own computer.
+3. Now drop `.docx`, `.csv` or `.json` files onto the map, or paste articles and add protected areas.
+   Each change is committed to the repo automatically (one commit per change).
+   GitHub Pages republishes the site about a minute later. Uploaded `.docx` files are also kept in `sources/`.
+
+The website merges your changes onto the newest files in the repo, so it never overwrites
+articles that were added another way. Visitors without a token can still try uploads, but their
+changes stay in their own browser.
+
+The token is kept only in your browser and is sent only to `api.github.com`. If you lose a
+device, revoke the token in GitHub settings.
+
+**Without a token:** changes are kept in your browser. Use *Download data files* and replace
+`data/articles.json` and `data/protected_areas.json` in the repo yourself.
 
 **With the script (batch):**
 
@@ -107,11 +124,13 @@ index.html            page layout
 css/style.css         styles
 js/app.js             data loading, filters, style panel, forms, export
 js/viz.js             the 16 visualisations + legend + boundaries
+js/github.js          publish changes from the website to the repo (GitHub API)
 js/extract.js         PA detection, theme tagging, date parsing, .docx/.csv import
 data/articles.json            articles (source of truth in the repo)
 data/protected_areas.json     gazetteer: id, name, type, states, lat, lon, area_km2, aliases
 data/india_*.geojson          country, state (37) and district (~820) boundaries, simplified
 scripts/docx_to_json.py       batch converter for PA Update .docx files
+sources/                      original .docx files uploaded through the website
 vendor/                       d3 v7 and mammoth (bundled, so the site works offline)
 ```
 

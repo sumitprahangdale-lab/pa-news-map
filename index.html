@@ -17,6 +17,7 @@
   </div>
   <div id="stats" class="stats"></div>
   <div class="top-actions">
+    <button id="sync-badge" class="sync-badge" hidden></button>
     <button id="new-article-btn" class="primary">＋ Add article</button>
     <button id="export-png" title="Download the current map as PNG">PNG</button>
     <button id="export-svg" title="Download the current map as editable SVG">SVG</button>
@@ -91,7 +92,8 @@
       <details class="group">
         <summary>Import articles from a file</summary>
         <p class="small muted">Word (.docx) with the PA Update table (Issue No. | Published On | Headline | Description), CSV with columns <code>issue,date,headline,description,collection,url</code>, or JSON.</p>
-        <label class="btn">Choose files…<input id="import-file" type="file" accept=".docx,.csv,.json" multiple hidden></label>
+        <label class="btn drop-zone" id="drop-zone">Choose files… or drop them here<input id="import-file" type="file" accept=".docx,.csv,.json" multiple hidden></label>
+        <p class="small muted">You can also drop files anywhere on the map.</p>
         <div id="import-preview"></div>
       </details>
 
@@ -123,11 +125,30 @@
         <div class="row"><label class="btn">Upload GeoJSON<input id="boundary-file" type="file" accept=".geojson,.json" hidden></label><button id="boundary-clear" class="link">Remove</button></div>
       </details>
 
-      <details class="group" open>
-        <summary>Save to GitHub</summary>
-        <p class="small">Your additions are stored in this browser only. To publish them, download the data files and replace the ones in your repo's <code>data/</code> folder, then commit.</p>
-        <div class="row"><button id="export-data" class="primary">Download data files</button><button id="reset-local" class="danger">Clear browser changes</button></div>
-        <p id="storage-warn" class="warn small" hidden>Browser storage is full (large boundary files?). Download your data files now so nothing is lost.</p>
+      <details id="gh-section" class="group" open>
+        <summary>Publish to GitHub</summary>
+        <div id="gh-status" class="gh-status"></div>
+        <div id="gh-connect">
+          <p class="small">Connect once with a GitHub token. After that, every article, file or protected area you add here is committed to your repo straight away, and the live site updates for everyone about a minute later.</p>
+          <div class="row2">
+            <label class="ctl"><span>Owner</span><input id="gh-owner"></label>
+            <label class="ctl"><span>Repository</span><input id="gh-repo"></label>
+          </div>
+          <label class="ctl"><span>Branch</span><input id="gh-branch"></label>
+          <label class="ctl"><span>Token (fine-grained, this repo only, “Contents: Read and write”)</span><input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…"></label>
+          <label class="ctl check"><input type="checkbox" id="gh-remember"> Remember on this computer (don't tick on shared computers)</label>
+          <div class="row"><button id="gh-connect-btn" class="primary">Connect</button>
+            <a class="small" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Create a token ↗</a></div>
+        </div>
+        <div id="gh-connected" hidden>
+          <label class="ctl check"><input type="checkbox" id="gh-auto"> Publish automatically after every change</label>
+          <div class="row"><button id="gh-publish" class="primary">Publish now</button><button id="gh-disconnect" class="link">Disconnect</button></div>
+        </div>
+        <details class="sub-details"><summary class="small">Without a token</summary>
+          <p class="small">Changes stay in this browser. You can download the data files and replace the ones in the repo's <code>data/</code> folder yourself.</p>
+          <div class="row"><button id="export-data">Download data files</button><button id="reset-local" class="danger">Clear browser changes</button></div>
+        </details>
+        <p id="storage-warn" class="warn small" hidden>Browser storage is full (large boundary files?). Publish or download your data now so nothing is lost.</p>
       </details>
     </section>
   </aside>
@@ -139,6 +160,7 @@
     <div id="pick-hint" class="pick-hint" hidden>Click on the map to place the protected area · Esc to cancel</div>
     <div id="loading" class="loading">Loading map…</div>
     <div id="flash" class="flash" hidden></div>
+    <div id="drop-overlay" class="drop-overlay" hidden>Drop .docx / .csv / .json files to add articles</div>
   </section>
 </main>
 <datalist id="pa-types"><option value="TR"><option value="NP"><option value="WLS"><option value="BR"><option value="CR"><option value="WLS, TR"><option value="NP, TR"></datalist>

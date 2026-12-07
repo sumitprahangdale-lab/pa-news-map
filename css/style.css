@@ -106,3 +106,16 @@ button.icon { border: none; padding: 2px 6px; }
   .stage { height: 70vh; order: -1; }
   .stats { display: none; }
 }
+
+.gh-status { font-size: 13px; padding: 8px 10px; border-radius: 6px; background: #f1f3f0; margin: 6px 0; }
+.gh-status.ok { background: #e8f1ec; color: #1b4332; }
+.gh-status.busy { background: #fff6dc; }
+.gh-status.err { background: #fde8e6; color: var(--danger); }
+.sync-badge { font-size: 12.5px; border-radius: 99px; }
+.sync-badge.pending { border-color: #e0b84a; background: #fff6dc; }
+.sync-badge.ok { border-color: #9fc9b0; background: #e8f1ec; color: #1b4332; }
+.sync-badge.err { border-color: #e7a19b; background: #fde8e6; color: var(--danger); }
+.drop-zone { width: 100%; justify-content: center; padding: 18px; border-style: dashed; }
+.drop-zone.over, .drop-overlay { background: #e8f1ec; border-color: var(--accent); }
+.drop-overlay { position: absolute; inset: 12px; border: 2px dashed var(--accent); border-radius: 12px; display: grid; place-items: center; font-size: 18px; color: var(--accent); z-index: 8; background: rgba(232,241,236,.92); pointer-events: none; }
+.sub-details { margin: 8px 0; } .sub-details summary { cursor: pointer; color: var(--muted); }
