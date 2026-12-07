@@ -141,3 +141,7 @@ body.dump-mode .dataset { border-color: #e0b84a; background: #fff6dc; }
 .page-preview svg { position: absolute; overflow: visible; }
 .slot-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: end; }
 @media (max-width: 860px) { .modal-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } .layout-controls { max-height: 40vh; } }
+
+.vstates { max-height: 200px; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+.vstates .ctl { margin: 3px 0; }
+#village-results:empty { display: none; }

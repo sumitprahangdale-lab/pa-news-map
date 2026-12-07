@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/style.css">
 <script src="vendor/d3.min.js"></script>
 <script src="vendor/mammoth.browser.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
 </head>
 <body>
 <header class="topbar">
@@ -40,6 +41,9 @@
       <p id="view-desc" class="muted small"></p>
       <h4>Options for this view</h4>
       <div id="view-options"></div>
+      <h4>Find a village</h4>
+      <div class="row2"><select id="village-state"></select><input id="village-q" type="search" placeholder="Village name, e.g. Bamhani"></div>
+      <ul id="village-results" class="pa-list"></ul>
       <h4>Filters</h4>
       <form id="filters" onsubmit="return false">
         <div class="row2">

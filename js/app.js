@@ -14,6 +14,9 @@ export const DEFAULT_STYLE = {
   showCountry: true, countryColor: '#2f3b35', countryWidth: 1.2, countryDash: 'solid',
   showStates: true, stateColor: '#8b968f', stateWidth: 0.6, stateDash: 'solid',
   showDistricts: false, districtColor: '#c9cfcb', districtWidth: 0.3, districtDash: 'solid',
+  showSubdistricts: false, subColor: '#b4bdb7', subWidth: 0.35, subDash: 'solid',
+  showBlocks: false, blockColor: '#b59f6b', blockWidth: 0.35, blockDash: 'dashed',
+  showVillages: false, villageColor: '#9fb0a6', villageWidth: 0.3, villageDash: 'solid', villageMode: 'auto', villageMinZoom: 4, villageStates: [],
   showPABounds: true, paBoundColor: '#2d6a4f', paBoundWidth: 0.8,
   seqScheme: 'Reference blue', reverse: false, classes: 5, method: 'quantile', catScheme: 'Reference', bivarScheme: 'Blue–Pink',
   opacity: 0.9, symbolMax: 26, symbolScale: 1, cellSize: 14, pixelGap: 1, pixelRound: false, bandwidth: 22, dotSize: 3, dotValue: 1, arcBend: 0.25, arcMin: 1,
@@ -81,7 +84,7 @@ function derive() {
     && (!F.type || a.paIds.some(id => (paById.get(id)?.type || '').includes(F.type))));
 
   pas.forEach(p => (p.stats = { articles: [], years: [], themes: new Map(), domTheme: null }));
-  const stateStats = new Map(), districtStats = new Map(), edgeMap = new Map();
+  const stateStats = new Map(), districtStats = new Map(), subStats = new Map(), blockStats = new Map(), edgeMap = new Map();
   const getU = (m, k) => { if (!m.has(k)) m.set(k, { articles: new Set(), pas: new Set(), mentions: 0, mentionList: [] }); return m.get(k); };
   for (const a of filtered) {
     for (const id of a.paIds) {
@@ -89,6 +92,8 @@ function derive() {
       a.themes.forEach(t => p.stats.themes.set(t, (p.stats.themes.get(t) || 0) + 1));
       for (const st of p.states) { const u = getU(stateStats, st); u.articles.add(a.id); u.pas.add(id); u.mentions++; u.mentionList.push({ a, theme: a.themes[0] }); }
       if (p.__district) { const u = getU(districtStats, p.__district); u.articles.add(a.id); u.pas.add(id); u.mentions++; }
+      if (p.__sub) { const u = getU(subStats, p.__sub); u.articles.add(a.id); u.pas.add(id); u.mentions++; }
+      if (p.__block) { const u = getU(blockStats, p.__block); u.articles.add(a.id); u.pas.add(id); u.mentions++; }
     }
     const ids = [...new Set(a.paIds)].sort();
     for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
@@ -97,7 +102,7 @@ function derive() {
     }
   }
   pas.forEach(p => { const t = [...p.stats.themes.entries()].sort((x, y) => y[1] - x[1])[0]; p.stats.domTheme = t ? t[0] : null; });
-  D = { pas, paById, articlesAll: arts, articles: filtered, stateStats, districtStats, edges: [...edgeMap.values()], years: d3.extent(allYears) };
+  D = { pas, paById, articlesAll: arts, articles: filtered, stateStats, districtStats, subStats, blockStats, edges: [...edgeMap.values()], years: d3.extent(allYears) };
   return D;
 }
 
@@ -130,11 +135,12 @@ const world = svg.append('g').attr('class', 'world');
 const layers = { base: world.append('g'), viz: world.append('g'), bounds: world.append('g'), labels: world.append('g') };
 const titleG = svg.append('g').attr('class', 'titles');
 layers.legend = svg.append('g').attr('class', 'legend');
-const zoom = d3.zoom().scaleExtent([0.5, 40]).on('zoom', e => { S.zoomT = e.transform; world.attr('transform', e.transform); updatePins(); });
+const zoom = d3.zoom().scaleExtent([0.5, 200]).on('zoom', e => { S.zoomT = e.transform; world.attr('transform', e.transform); updatePins(); }).on('end', () => { clearTimeout(S._vz); S._vz = setTimeout(refreshVillages, 250); });
 svg.call(zoom).on('dblclick.zoom', null);
 
 function updatePins() {
   const k = S.zoomT.k;
+  world.selectAll('.village-mesh').style('display', S.style.villageMode === 'auto' && k < S.style.villageMinZoom ? 'none' : null);
   world.selectAll('.pin').attr('transform', d => (d ? `translate(${d.x},${d.y}) scale(${1 / k})` : null)).attr('dx', d => d?.dx ?? null).attr('dy', d => d?.dy ?? null);
 }
 
@@ -161,7 +167,7 @@ export function render() {
   const projection = d3.geoMercator().fitExtent([[24, top], [W - 24, H - 16]], S.geo.country);
   const ctx = {
     W, H, style: st, projection, path: d3.geoPath(projection), layers, geo: S.geo, pas: D.pas, paById: D.paById,
-    articles: D.articles, stateStats: D.stateStats, districtStats: D.districtStats, edges: D.edges, tip, untip,
+    articles: D.articles, stateStats: D.stateStats, districtStats: D.districtStats, subStats: D.subStats, blockStats: D.blockStats, edges: D.edges, tip, untip,
     select: sel => { if (sel) showSelection(sel); }, surfaceRing: st.land, paShapes: matchPAShapes(D.pas),
   };
   if (view.geo) { svg.select('rect.bgclick').remove(); }
@@ -173,8 +179,7 @@ export function render() {
     titleG.append('text').attr('class', 'map-sub').attr('x', 24).attr('y', 48).text(`${st.subtitle ? st.subtitle + ' · ' : ''}${view.name} · ${D.articles.length} of ${D.articlesAll.length} articles`);
   }
   drawLegend(ctx, legend);
-  world.attr('transform', S.zoomT); updatePins();
-  S.ctx = ctx;
+  world.attr('transform', S.zoomT); S.ctx = ctx; drawHighlight(); updatePins();
   $('#view-desc').textContent = view.desc;
   document.querySelectorAll('.view-btn').forEach(b => b.classList.toggle('active', b.dataset.id === S.view));
   updateViewOptions(view);
@@ -195,6 +200,8 @@ function articlesForSelection(sel) {
   const ids = Array.isArray(sel.id) ? sel.id : [sel.id];
   if (sel.kind === 'pa' || sel.kind === 'pas') return D.articles.filter(a => a.paIds.some(id => ids.includes(id)));
   if (sel.kind === 'state') return D.articles.filter(a => a.paIds.some(id => D.paById.get(id)?.states.includes(sel.id)));
+  if (sel.kind === 'subdistrict') return D.articles.filter(a => a.paIds.some(id => D.paById.get(id)?.__sub === sel.id));
+  if (sel.kind === 'block') return D.articles.filter(a => a.paIds.some(id => D.paById.get(id)?.__block === sel.id));
   if (sel.kind === 'district') return D.articles.filter(a => a.paIds.some(id => D.paById.get(id)?.__district === sel.id));
   if (sel.kind === 'theme') return D.articles.filter(a => a.themes.includes(sel.id));
   if (sel.kind === 'articles') return D.articles.filter(a => ids.includes(a.id));
@@ -312,6 +319,10 @@ const CONTROLS = [
     ['showCountry', 'Country outline', 'check'], ['countryColor', 'Country colour', 'color'], ['countryWidth', 'Country width', 'range', [0, 5, 0.1]], ['countryDash', 'Country line', 'select', ['solid', 'dashed', 'dotted']],
     ['showStates', 'State boundaries', 'check'], ['stateColor', 'State colour', 'color'], ['stateWidth', 'State width', 'range', [0, 4, 0.1]], ['stateDash', 'State line', 'select', ['solid', 'dashed', 'dotted']],
     ['showDistricts', 'District boundaries', 'check'], ['districtColor', 'District colour', 'color'], ['districtWidth', 'District width', 'range', [0, 2, 0.05]], ['districtDash', 'District line', 'select', ['solid', 'dashed', 'dotted']],
+    ['showSubdistricts', 'Sub-district (tehsil) boundaries', 'check'], ['subColor', 'Tehsil colour', 'color'], ['subWidth', 'Tehsil width', 'range', [0, 2, 0.05]], ['subDash', 'Tehsil line', 'select', ['solid', 'dashed', 'dotted']],
+    ['showBlocks', 'Block (CD block) boundaries', 'check'], ['blockColor', 'Block colour', 'color'], ['blockWidth', 'Block width', 'range', [0, 2, 0.05]], ['blockDash', 'Block line', 'select', ['solid', 'dashed', 'dotted']],
+    ['showVillages', 'Village boundaries', 'check'], ['villageMode', 'Which villages', 'select', ['auto', 'states']], ['villageMinZoom', 'Show villages from zoom level', 'range', [1, 12, 0.5]], '__villageStates',
+    ['villageColor', 'Village colour', 'color'], ['villageWidth', 'Village width', 'range', [0, 1.5, 0.05]], ['villageDash', 'Village line', 'select', ['solid', 'dashed', 'dotted']],
     ['showPABounds', 'Uploaded PA boundaries', 'check'], ['paBoundColor', 'PA boundary colour', 'color'], ['paBoundWidth', 'PA boundary width', 'range', [0, 4, 0.1]],
   ]],
   ['Colour', [
@@ -327,7 +338,7 @@ const CONTROLS = [
   ]],
 ];
 const VIEW_OPTS = {
-  choropleth: [['unit', 'Areal unit', 'select', ['state', 'district']], ['metric', 'Metric', 'select', ['articles', 'pas', 'mentions', 'density']], ['choroPoints', 'Show PA points', 'check']],
+  choropleth: [['unit', 'Areal unit', 'select', ['state', 'district', 'subdistrict', 'block']], ['metric', 'Metric', 'select', ['articles', 'pas', 'mentions', 'density']], ['choroPoints', 'Show PA points', 'check']],
   bivariate: [], dorling: [['metric', 'Metric', 'select', ['articles', 'pas', 'mentions', 'density']]],
   schematic: [['metric', 'Metric', 'select', ['articles', 'pas', 'mentions', 'density']], ['tileShape', 'Tile shape', 'select', ['square', 'rounded', 'circle']]],
   pixel: [['cellSize', 'Pixel size (px)', 'range', [5, 40, 1]], ['pixelGap', 'Gap between pixels', 'range', [0, 4, 0.5]], ['pixelRound', 'Round pixels (dots)', 'check']],
@@ -340,9 +351,11 @@ const VIEW_OPTS = {
   yeartheme: [['yearStep', 'Years per column', 'range', [1, 10, 1]]],
   multiples: [['facetBy', 'One map per', 'select', ['period', 'theme']], ['periodYears', 'Years per period', 'range', [1, 10, 1]]],
 };
-const LABELS = { articles: 'Articles', pas: 'PAs mentioned', mentions: 'Mentions', density: 'Articles per PA', 'pa-theme': 'PA ↔ theme', 'co-mention': 'PA co-mentions', theme: 'Themes', pa: 'Protected areas', period: 'Time period', state: 'State', district: 'District', quantile: 'Quantile', equal: 'Equal interval', jenks: 'Natural breaks (Jenks)', continuous: 'Continuous' };
+const LABELS = { auto: 'Load automatically when zoomed in', articles: 'Articles', pas: 'PAs mentioned', mentions: 'Mentions', density: 'Articles per PA', 'pa-theme': 'PA ↔ theme', 'co-mention': 'PA co-mentions', theme: 'Themes', pa: 'Protected areas', period: 'Time period', state: 'State', district: 'District', subdistrict: 'Sub-district (tehsil)', block: 'Block', states: 'Only the states I tick', solid: 'Solid', dashed: 'Dashed', dotted: 'Dotted', quantile: 'Quantile', equal: 'Equal interval', jenks: 'Natural breaks (Jenks)', continuous: 'Continuous' };
 
-function control([key, label, type, opt]) {
+function control(c) {
+  if (c === '__villageStates') return villageStatesControl();
+  const [key, label, type, opt] = c;
   const v = S.style[key], id = 'st-' + key;
   if (type === 'check') return `<label class="ctl check"><input type="checkbox" id="${id}" data-key="${key}" ${v ? 'checked' : ''}> ${label}</label>`;
   if (type === 'color') return `<label class="ctl color"><span>${label}</span><input type="color" id="${id}" data-key="${key}" value="${v}"></label>`;
@@ -365,6 +378,7 @@ function updateViewOptions(view) {
 function onStyleInput(e) {
   const el = e.target;
   if (el.id === 'preset') { if (!el.value) return; S.style = { ...DEFAULT_STYLE, ...PRESETS[el.value] }; buildStyle(); saveLocal(); render(); return; }
+  if (el.dataset.vstate) { S.style.villageStates = [...document.querySelectorAll('[data-vstate]:checked')].map(i => i.dataset.vstate); saveLocal(); refreshVillages(); return; }
   if (el.dataset.theme) { S.style.themeColors = { ...S.style.themeColors, [el.dataset.theme]: el.value }; saveLocal(); buildFilters(); render(); return; }
   const key = el.dataset.key; if (!key) return;
   const def = DEFAULT_STYLE[key];
@@ -372,6 +386,9 @@ function onStyleInput(e) {
   if (el.type === 'range') el.previousElementSibling.querySelector('output').textContent = el.value;
   if (key === 'catScheme') { S.style.themeColors = {}; buildStyle(); buildFilters(); }
   if ((key === 'showDistricts' && el.checked) || (key === 'unit' && el.value === 'district')) { ensureDistricts().then(() => { saveLocal(); render(); }); return; }
+  if ((key === 'showSubdistricts' && el.checked) || (key === 'unit' && el.value === 'subdistrict')) { ensureAdmin('sub').then(() => { saveLocal(); render(); }); return; }
+  if ((key === 'showBlocks' && el.checked) || (key === 'unit' && el.value === 'block')) { ensureAdmin('block').then(() => { saveLocal(); render(); }); return; }
+  if (['showVillages', 'villageMode', 'villageMinZoom'].includes(key)) { saveLocal(); refreshVillages(); render(); return; }
   // keep same controls in both panels in sync
   document.querySelectorAll(`[data-key="${key}"]`).forEach(o => { if (o !== el) { if (o.type === 'checkbox') o.checked = el.checked; else o.value = el.value; } });
   saveLocal(); render();
@@ -588,8 +605,11 @@ async function boot() {
   S.geo = { country: country.features[0], states, stateMesh: { type: 'MultiLineString', coordinates: states.features.flatMap(f => (f.geometry.type === 'Polygon' ? f.geometry.coordinates : f.geometry.coordinates.flat())) } };
   if (paB) S.geo.paBoundaries = rewindFC(paB);
   if (S.style.showDistricts || S.style.unit === 'district') await ensureDistricts();
+  if (S.style.showSubdistricts || S.style.unit === 'subdistrict') await ensureAdmin('sub');
+  if (S.style.showBlocks || S.style.unit === 'block') await ensureAdmin('block');
+  S.villageIndex = (await j('data/villages/index.json')) || [];
   derive(); buildViewPicker(); buildFilters(); buildStyle(); buildPAList(); updateDetections();
-  $('#loading').hidden = true; updateDataset(); render(); initGitHub();
+  $('#loading').hidden = true; updateDataset(); render(); initGitHub(); initVillageSearch(); refreshVillages();
   initLayout({ S, getD: () => D, drawMapInto, svgString, VIEWS, flash, THEMES, OTHER_THEME, themeById });
   new ResizeObserver(() => { clearTimeout(boot._r); boot._r = setTimeout(render, 120); }).observe($('#stage'));
 }
@@ -705,7 +725,7 @@ export function drawMapInto({ viewId, W, H, styleOver = {}, useZoom = false, leg
   }
   const projection = d3.geoMercator().fitExtent([[8, 8], [W - 8, H - 8]], fitObj);
   const ctx = { W, H, style: st, projection, path: d3.geoPath(projection), layers: L, geo: S.geo, pas: D.pas, paById: D.paById, articles: D.articles,
-    stateStats: D.stateStats, districtStats: D.districtStats, edges: D.edges, tip: () => {}, untip: () => {}, select: () => {}, surfaceRing: st.land, paShapes: matchPAShapes(D.pas) };
+    stateStats: D.stateStats, districtStats: D.districtStats, subStats: D.subStats, blockStats: D.blockStats, edges: D.edges, tip: () => {}, untip: () => {}, select: () => {}, surfaceRing: st.land, paShapes: matchPAShapes(D.pas) };
   let blocks = [];
   try { blocks = view.fn(ctx) || []; } catch (e) { console.error(e); blocks = [{ type: 'note', title: 'Could not draw this view', text: e.message }]; }
   const isGeo = view.geo && viewId !== 'multiples';
@@ -784,3 +804,126 @@ $('#dump-actions').addEventListener('click', e => {
   if (e.target.id === 'dump-clear') { if (!confirm('Delete the whole dump?')) return; S.dump = []; S.dataset = 'main'; saveDump(); buildFilters(); render(); }
 });
 $('#dataset').addEventListener('change', e => { S.dataset = e.target.value; updateDataset(); S.filters = { from: null, to: null, themes: new Set(), collection: '', q: '', type: '' }; buildFilters(); render(); });
+
+/* ------------------------------------------------------------------ sub-district, block and village boundaries */
+const ADMIN_FILE = { sub: 'data/admin/subdistricts.topo.json', block: 'data/admin/blocks.topo.json' };
+async function ensureAdmin(level) {
+  if (S.geo[level]) return;
+  $('#loading').hidden = false; $('#loading').textContent = `Loading ${level === 'sub' ? 'sub-district' : 'block'} boundaries…`;
+  try {
+    const topo = await fetch(ADMIN_FILE[level]).then(r => r.json());
+    const obj = topo.objects[Object.keys(topo.objects)[0]];
+    const fc = window.topojson.feature(topo, obj);
+    fc.features.forEach((f, i) => (f.properties.__key = `${f.properties.dist}|${f.properties[level === 'sub' ? 'sub' : 'block']}|${i}`));
+    S.geo[level] = rewindFC(fc); S.geo[level + 'Mesh'] = window.topojson.mesh(topo, obj, (a, b) => a !== b);
+    const key = level === 'sub' ? '__sub' : '__block';
+    for (const p of [...S.base.pas, ...Object.values(S.local.pas)]) { const f = S.geo[level].features.find(f => d3.geoContains(f, [p.lon, p.lat])); p[key] = f ? f.properties.__key : null; }
+  } catch (e) { flash('Could not load boundaries: ' + e.message); }
+  $('#loading').hidden = true; $('#loading').textContent = 'Loading map…';
+}
+S.villages = new Map(); // slug -> { features, mesh, bbox, name }
+async function loadVillageState(slug) {
+  if (S.villages.has(slug)) return S.villages.get(slug);
+  const entry = S.villageIndex.find(v => v.slug === slug); if (!entry) return null;
+  S.villages.set(slug, null); // loading
+  flash(`Loading ${entry.villages.toLocaleString()} village boundaries for ${entry.name}…`);
+  try {
+    const topo = await fetch(`data/villages/${slug}.topo.json`).then(r => r.json());
+    const obj = topo.objects.villages;
+    const fc = window.topojson.feature(topo, obj);
+    fc.features.forEach(f => (f.bbox = d3.geoBounds(f)));
+    const v = { slug, name: entry.name, features: fc.features, mesh: window.topojson.mesh(topo, obj) };
+    S.villages.set(slug, v); updateVillageMeshes(); render(); return v;
+  } catch (e) { S.villages.delete(slug); flash(`Could not load villages for ${entry.name}: ${e.message}`); return null; }
+}
+function updateVillageMeshes() { S.geo.villageMeshes = [...S.villages.values()].filter(Boolean).map(v => v.mesh); }
+function visibleBounds() {
+  const c = S.ctx; if (!c) return null;
+  const pts = [[0, 0], [c.W, 0], [c.W, c.H], [0, c.H]].map(p => c.projection.invert(S.zoomT.invert(p))).filter(Boolean);
+  return [[d3.min(pts, p => p[0]), d3.min(pts, p => p[1])], [d3.max(pts, p => p[0]), d3.max(pts, p => p[1])]];
+}
+function refreshVillages() {
+  const st = S.style;
+  if (!st.showVillages || !S.villageIndex?.length) { updateVillageStatus(); return; }
+  let want = [];
+  if (st.villageMode === 'states') want = st.villageStates;
+  else if (S.zoomT.k >= st.villageMinZoom) {
+    const b = visibleBounds();
+    if (b) want = S.villageIndex.filter(v => v.bbox[0] < b[1][0] && v.bbox[2] > b[0][0] && v.bbox[1] < b[1][1] && v.bbox[3] > b[0][1]).sort((x, y) => x.villages - y.villages).slice(0, 4).map(v => v.slug);
+  }
+  want.filter(sl => !S.villages.has(sl)).forEach(loadVillageState);
+  updateVillageStatus(want);
+}
+function updateVillageStatus(want = []) {
+  const el = $('#village-status'); if (!el) return;
+  const loaded = [...S.villages.values()].filter(Boolean);
+  el.textContent = !S.style.showVillages ? '' : S.style.villageMode === 'auto' && S.zoomT.k < S.style.villageMinZoom
+    ? `Zoom in (level ${S.style.villageMinZoom}+, now ${S.zoomT.k.toFixed(1)}) to see village boundaries.`
+    : loaded.length ? `Villages loaded: ${loaded.map(v => v.name).join(', ')}.` : want.length ? 'Loading villages…' : 'No village data for this area.';
+}
+function villageStatesControl() {
+  const idx = S.villageIndex || [];
+  return `<div class="ctl"><span>States for village boundaries (used when “Only the states I tick” is chosen)</span><div class="vstates">${idx.map(v => `<label class="ctl check small"><input type="checkbox" data-vstate="${v.slug}" ${S.style.villageStates.includes(v.slug) ? 'checked' : ''}> ${esc(v.name)} <span class="muted">(${(v.villages / 1000).toFixed(1)}k · ${(v.bytes / 1e6).toFixed(1)} MB)</span></label>`).join('')}</div>
+    <p id="village-status" class="small muted"></p><p class="small muted">Village data: LGD/Survey of India via india-geodata (CC0). Not available for ${idx.length ? 'Arunachal Pradesh, Himachal Pradesh, Jammu & Kashmir, Ladakh, Manipur, Meghalaya, Mizoram, Nagaland and Sikkim' : '—'}.</p></div>`;
+}
+// hover: show the village / tehsil under the cursor
+let hoverRaf = null;
+svg.on('mousemove.admin', e => {
+  if (hoverRaf || !S.style.showVillages || !S.villages.size) return;
+  if (e.target !== svg.node() && !e.target.closest('.world > g:first-child')) return; // only over the background / land
+  hoverRaf = requestAnimationFrame(() => {
+    hoverRaf = null;
+    if (S.style.villageMode === 'auto' && S.zoomT.k < S.style.villageMinZoom) return;
+    const [x, y] = d3.pointer(e, world.node()), ll = S.ctx.projection.invert([x, y]); if (!ll) return;
+    for (const v of S.villages.values()) {
+      if (!v) continue;
+      const f = v.features.find(f => ll[0] >= f.bbox[0][0] && ll[0] <= f.bbox[1][0] && ll[1] >= f.bbox[0][1] && ll[1] <= f.bbox[1][1] && d3.geoContains(f, ll));
+      if (f) { const p = f.properties; tip(`<b>${esc(p.name || 'Unnamed village')}</b><div class="muted">${[p.block && p.block + ' block', p.sub && p.sub + ' tehsil', p.dist].filter(Boolean).map(esc).join(' · ')}</div><div class="muted small">${esc(v.name)}${p.code ? ' · LGD ' + p.code : ''}</div>`, e); return; }
+    }
+    untip();
+  });
+});
+svg.on('mouseleave.admin', untip);
+
+// find a village by name and zoom to it
+async function findVillage(q) {
+  q = q.trim().toLowerCase(); const out = $('#village-results');
+  if (q.length < 2) { out.innerHTML = ''; return; }
+  const slug = $('#village-state').value;
+  if (slug && !S.villages.get(slug)) { out.innerHTML = '<li class="muted">Loading villages…</li>'; await loadVillageState(slug); }
+  const pool = (slug ? [S.villages.get(slug)] : [...S.villages.values()]).filter(Boolean);
+  if (!pool.length) { out.innerHTML = '<li class="muted">Choose a state first.</li>'; return; }
+  const hits = [];
+  for (const v of pool) for (const f of v.features) { const n = (f.properties.name || '').toLowerCase(); if (n.startsWith(q) || (q.length > 3 && n.includes(q))) { hits.push({ v, f, exact: n === q, starts: n.startsWith(q) }); if (hits.length > 400) break; } }
+  hits.sort((a, b) => b.exact - a.exact || b.starts - a.starts || a.f.properties.name.localeCompare(b.f.properties.name));
+  out.innerHTML = hits.slice(0, 12).map((h, i) => `<li><button class="link" data-hit="${i}">${esc(h.f.properties.name)}</button> <span class="muted small">${esc([h.f.properties.sub, h.f.properties.dist].filter(Boolean).join(', '))}</span></li>`).join('') || '<li class="muted">No village found.</li>';
+  out._hits = hits;
+}
+function zoomToFeature(f) {
+  const c = S.ctx, [[x0, y0], [x1, y1]] = c.path.bounds(f);
+  const k = Math.min(120, 0.18 / Math.max((x1 - x0) / c.W, (y1 - y0) / c.H, 1e-6));
+  const t = d3.zoomIdentity.translate(c.W / 2, c.H / 2).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+  svg.transition().duration(900).call(zoom.transform, t);
+  S.highlight = f; drawHighlight();
+}
+function drawHighlight() {
+  layers.labels.selectAll('.hl-village').remove();
+  const f = S.highlight; if (!f || !S.ctx) return;
+  const g = layers.labels.append('g').attr('class', 'hl-village');
+  g.append('path').datum(f).attr('d', S.ctx.path).attr('fill', '#d1495b').attr('fill-opacity', 0.15).attr('stroke', '#d1495b').attr('stroke-width', 2.5).attr('vector-effect', 'non-scaling-stroke');
+  const [x, y] = S.ctx.path.centroid(f);
+  g.append('text').attr('class', 'halo-label pin').datum({ x, y, dx: 0, dy: -10 }).attr('text-anchor', 'middle').style('font-weight', 700).text(f.properties.name);
+  g.on('click', () => { S.highlight = null; drawHighlight(); });
+  updatePins();
+}
+function initVillageSearch() {
+  $('#village-state').innerHTML = '<option value="">State…</option>' + (S.villageIndex || []).map(v => `<option value="${v.slug}">${esc(v.name)}</option>`).join('');
+  let t; $('#village-q').addEventListener('input', e => { clearTimeout(t); t = setTimeout(() => findVillage(e.target.value), 200); });
+  $('#village-state').addEventListener('change', () => findVillage($('#village-q').value));
+  $('#village-results').addEventListener('click', e => {
+    const b = e.target.closest('[data-hit]'); if (!b) return; const h = $('#village-results')._hits[+b.dataset.hit];
+    if (!S.style.showVillages) { S.style.showVillages = true; buildStyle(); saveLocal(); render(); }
+    zoomToFeature(h.f); const p = h.f.properties;
+    flash(`${p.name} · ${[p.block && p.block + ' block', p.sub && p.sub + ' tehsil', p.dist, h.v.name].filter(Boolean).join(' · ')}`);
+  });
+}

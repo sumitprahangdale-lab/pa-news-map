@@ -1,0 +1,338 @@
+[
+ {
+  "slug": "andaman-nicobar",
+  "name": "Andaman & Nicobar",
+  "villages": 797,
+  "bytes": 245346,
+  "bbox": [
+   92.196,
+   6.753,
+   94.267,
+   13.677
+  ]
+ },
+ {
+  "slug": "andhra-pradesh",
+  "name": "Andhra Pradesh",
+  "villages": 15443,
+  "bytes": 4214162,
+  "bbox": [
+   76.761,
+   12.624,
+   84.761,
+   19.166
+  ]
+ },
+ {
+  "slug": "assam",
+  "name": "Assam",
+  "villages": 20997,
+  "bytes": 5345532,
+  "bbox": [
+   89.703,
+   24.136,
+   96.018,
+   27.971
+  ]
+ },
+ {
+  "slug": "bihar",
+  "name": "Bihar",
+  "villages": 43332,
+  "bytes": 10985701,
+  "bbox": [
+   83.32,
+   24.286,
+   88.289,
+   27.521
+  ]
+ },
+ {
+  "slug": "chandigarh",
+  "name": "Chandigarh",
+  "villages": 22,
+  "bytes": 6088,
+  "bbox": [
+   76.706,
+   30.667,
+   76.849,
+   30.795
+  ]
+ },
+ {
+  "slug": "chhattisgarh",
+  "name": "Chhattisgarh",
+  "villages": 20761,
+  "bytes": 5517838,
+  "bbox": [
+   80.244,
+   17.782,
+   84.395,
+   24.106
+  ]
+ },
+ {
+  "slug": "dadra-nagar-haveli-daman-diu",
+  "name": "Dadra & Nagar Haveli and Daman & Diu",
+  "villages": 90,
+  "bytes": 25753,
+  "bbox": [
+   70.871,
+   20.049,
+   73.218,
+   20.771
+  ]
+ },
+ {
+  "slug": "delhi",
+  "name": "Delhi",
+  "villages": 382,
+  "bytes": 147900,
+  "bbox": [
+   76.839,
+   28.405,
+   77.347,
+   28.884
+  ]
+ },
+ {
+  "slug": "goa",
+  "name": "Goa",
+  "villages": 385,
+  "bytes": 112926,
+  "bbox": [
+   73.678,
+   14.9,
+   74.336,
+   15.801
+  ]
+ },
+ {
+  "slug": "gujarat",
+  "name": "Gujarat",
+  "villages": 18763,
+  "bytes": 5328566,
+  "bbox": [
+   68.177,
+   20.119,
+   74.476,
+   24.712
+  ]
+ },
+ {
+  "slug": "haryana",
+  "name": "Haryana",
+  "villages": 6838,
+  "bytes": 1831893,
+  "bbox": [
+   74.473,
+   27.652,
+   77.605,
+   30.927
+  ]
+ },
+ {
+  "slug": "jharkhand",
+  "name": "Jharkhand",
+  "villages": 32930,
+  "bytes": 8248246,
+  "bbox": [
+   83.33,
+   21.971,
+   87.963,
+   25.349
+  ]
+ },
+ {
+  "slug": "karnataka",
+  "name": "Karnataka",
+  "villages": 30416,
+  "bytes": 7888895,
+  "bbox": [
+   74.055,
+   11.596,
+   78.588,
+   18.477
+  ]
+ },
+ {
+  "slug": "kerala",
+  "name": "Kerala",
+  "villages": 1623,
+  "bytes": 509242,
+  "bbox": [
+   74.865,
+   8.293,
+   77.412,
+   12.792
+  ]
+ },
+ {
+  "slug": "lakshadweep",
+  "name": "Lakshadweep",
+  "villages": 27,
+  "bytes": 6195,
+  "bbox": [
+   72.164,
+   8.265,
+   73.7,
+   11.702
+  ]
+ },
+ {
+  "slug": "madhya-pradesh",
+  "name": "Madhya Pradesh",
+  "villages": 47571,
+  "bytes": 12943392,
+  "bbox": [
+   74.029,
+   21.071,
+   82.813,
+   26.87
+  ]
+ },
+ {
+  "slug": "maharashtra",
+  "name": "Maharashtra",
+  "villages": 48599,
+  "bytes": 14261819,
+  "bbox": [
+   72.642,
+   15.606,
+   80.898,
+   22.03
+  ]
+ },
+ {
+  "slug": "meghalaya",
+  "name": "Meghalaya",
+  "villages": 1,
+  "bytes": 390,
+  "bbox": [
+   91.483,
+   25.893,
+   91.487,
+   25.897
+  ]
+ },
+ {
+  "slug": "odisha",
+  "name": "Odisha",
+  "villages": 52663,
+  "bytes": 13568091,
+  "bbox": [
+   81.388,
+   17.813,
+   87.486,
+   22.567
+  ]
+ },
+ {
+  "slug": "puducherry",
+  "name": "Puducherry",
+  "villages": 130,
+  "bytes": 32916,
+  "bbox": [
+   75.527,
+   10.827,
+   82.311,
+   16.764
+  ]
+ },
+ {
+  "slug": "punjab",
+  "name": "Punjab",
+  "villages": 12832,
+  "bytes": 3433318,
+  "bbox": [
+   73.88,
+   29.544,
+   76.942,
+   32.511
+  ]
+ },
+ {
+  "slug": "rajasthan",
+  "name": "Rajasthan",
+  "villages": 40102,
+  "bytes": 10483710,
+  "bbox": [
+   69.484,
+   23.06,
+   78.272,
+   30.198
+  ]
+ },
+ {
+  "slug": "tamil-nadu",
+  "name": "Tamil Nadu",
+  "villages": 18159,
+  "bytes": 5028062,
+  "bbox": [
+   76.234,
+   8.078,
+   80.347,
+   13.565
+  ]
+ },
+ {
+  "slug": "telangana",
+  "name": "Telangana",
+  "villages": 10738,
+  "bytes": 2903995,
+  "bbox": [
+   77.236,
+   15.836,
+   81.323,
+   19.917
+  ]
+ },
+ {
+  "slug": "tripura",
+  "name": "Tripura",
+  "villages": 880,
+  "bytes": 284443,
+  "bbox": [
+   91.149,
+   22.938,
+   92.332,
+   24.531
+  ]
+ },
+ {
+  "slug": "uttar-pradesh",
+  "name": "Uttar Pradesh",
+  "villages": 101727,
+  "bytes": 26287180,
+  "bbox": [
+   77.084,
+   23.87,
+   84.635,
+   30.406
+  ]
+ },
+ {
+  "slug": "uttarakhand",
+  "name": "Uttarakhand",
+  "villages": 17501,
+  "bytes": 4391133,
+  "bbox": [
+   77.573,
+   28.723,
+   81.047,
+   31.461
+  ]
+ },
+ {
+  "slug": "west-bengal",
+  "name": "West Bengal",
+  "villages": 40890,
+  "bytes": 10856401,
+  "bbox": [
+   85.82,
+   21.527,
+   89.883,
+   27.221
+  ]
+ }
+]

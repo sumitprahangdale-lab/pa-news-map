@@ -192,17 +192,21 @@ function proportional(ctx) {
 
 function choropleth(ctx) {
   const { style } = ctx;
-  const unit = style.unit === 'district' && ctx.geo.districts ? 'district' : 'state';
-  const feats = unit === 'district' ? ctx.geo.districts.features : ctx.geo.states.features;
-  const stats = unit === 'district' ? ctx.districtStats : ctx.stateStats;
-  const key = f => (unit === 'district' ? f.properties.__key : f.properties.name);
+  const U = {
+    state: ctx.geo.states && { feats: ctx.geo.states.features, stats: ctx.stateStats, key: f => f.properties.name, label: f => f.properties.name },
+    district: ctx.geo.districts && { feats: ctx.geo.districts.features, stats: ctx.districtStats, key: f => f.properties.__key, label: f => `${f.properties.name} (${f.properties.state})` },
+    subdistrict: ctx.geo.sub && { feats: ctx.geo.sub.features, stats: ctx.subStats, key: f => f.properties.__key, label: f => `${f.properties.sub} tehsil (${f.properties.dist})` },
+    block: ctx.geo.block && { feats: ctx.geo.block.features, stats: ctx.blockStats, key: f => f.properties.__key, label: f => `${f.properties.block} block (${f.properties.dist})` },
+  };
+  const unit = U[style.unit] ? style.unit : 'state', u = U[unit];
+  const feats = u.feats, stats = u.stats, key = u.key;
   const vals = feats.map(f => unitValue(stats.get(key(f)), style.metric));
-  const sc = seqScale(vals, style, `${METRIC_LABEL[style.metric]} per ${unit}`);
+  const sc = seqScale(vals, style, `${METRIC_LABEL[style.metric]} per ${unit === 'subdistrict' ? 'sub-district (tehsil)' : unit}`);
   on(ctx.layers.viz.selectAll('path.unit').data(feats).join('path').attr('class', 'unit').attr('d', ctx.path)
     .attr('fill', f => sc.color(unitValue(stats.get(key(f)), style.metric))).attr('fill-opacity', style.opacity)
-    .attr('stroke', ctx.style.land).attr('stroke-width', unit === 'district' ? 0.2 : 0.5).attr('vector-effect', 'non-scaling-stroke'),
-    ctx, f => unitTip(unit === 'district' ? `${f.properties.name} (${f.properties.state})` : f.properties.name, stats.get(key(f)), style.metric),
-    f => ({ kind: unit, id: key(f), title: f.properties.name }));
+    .attr('stroke', ctx.style.land).attr('stroke-width', unit === 'state' ? 0.5 : 0.2).attr('vector-effect', 'non-scaling-stroke'),
+    ctx, f => unitTip(u.label(f), stats.get(key(f)), style.metric),
+    f => ({ kind: unit, id: key(f), title: u.label(f) }));
   if (style.choroPoints) ctx.pas.filter(p => p.stats.articles.length).forEach(pa => { const [x, y] = paXY(ctx, pa); pin(ctx.layers.viz.append('circle')).datum({ x, y }).attr('r', 2.5).attr('fill', style.textColor).attr('pointer-events', 'none'); });
   stateLabels(ctx);
   return [sc.legend];
@@ -593,7 +597,11 @@ export const VIEWS = [
 export function drawBoundaries(ctx) {
   const { style } = ctx, g = ctx.layers.bounds;
   const dash = d => (d === 'dashed' ? '6 4' : d === 'dotted' ? '1.5 3' : null);
-  if (style.showDistricts && ctx.geo.districtMesh) g.append('path').datum(ctx.geo.districtMesh).attr('d', ctx.path).attr('fill', 'none').attr('stroke', style.districtColor).attr('stroke-width', style.districtWidth).attr('stroke-dasharray', dash(style.districtDash)).attr('vector-effect', 'non-scaling-stroke');
+  const line = (mesh, color, width, d, cls = null) => g.append('path').datum(mesh).attr('class', cls).attr('d', ctx.path).attr('fill', 'none').attr('stroke', color).attr('stroke-width', width).attr('stroke-dasharray', dash(d)).attr('vector-effect', 'non-scaling-stroke').attr('stroke-linejoin', 'round');
+  if (style.showVillages) for (const v of ctx.geo.villageMeshes || []) line(v, style.villageColor, style.villageWidth, style.villageDash, 'village-mesh');
+  if (style.showBlocks && ctx.geo.blockMesh) line(ctx.geo.blockMesh, style.blockColor, style.blockWidth, style.blockDash);
+  if (style.showSubdistricts && ctx.geo.subMesh) line(ctx.geo.subMesh, style.subColor, style.subWidth, style.subDash);
+  if (style.showDistricts && ctx.geo.districtMesh) line(ctx.geo.districtMesh, style.districtColor, style.districtWidth, style.districtDash);
   if (style.showStates) g.append('path').datum(ctx.geo.stateMesh).attr('d', ctx.path).attr('fill', 'none').attr('stroke', style.stateColor).attr('stroke-width', style.stateWidth).attr('stroke-dasharray', dash(style.stateDash)).attr('vector-effect', 'non-scaling-stroke');
   if (style.showCountry) g.append('path').datum(ctx.geo.country).attr('d', ctx.path).attr('fill', 'none').attr('stroke', style.countryColor).attr('stroke-width', style.countryWidth).attr('stroke-dasharray', dash(style.countryDash)).attr('vector-effect', 'non-scaling-stroke');
   if (style.showPABounds && Object.keys(ctx.paShapes).length) g.append('g').selectAll('path').data(Object.values(ctx.paShapes)).join('path').attr('d', ctx.path).attr('fill', 'none').attr('stroke', style.paBoundColor).attr('stroke-width', style.paBoundWidth).attr('vector-effect', 'non-scaling-stroke');

@@ -125,6 +125,30 @@ you're connected to GitHub.
 Map colours, boundaries and symbols come from the Style tab, and the data from the current filters.
 Layout settings are remembered in your browser.
 
+## Administrative boundaries down to village level
+
+Turn the levels on and off in *Style → Boundaries*. Each has its own colour, width and line style:
+
+| Level | File | Loaded |
+|---|---|---|
+| Country, states | `data/india_country.geojson`, `data/india_states.geojson` | always |
+| Districts (~820) | `data/india_districts.geojson` | when switched on |
+| Sub-districts / tehsils (~5,800) | `data/admin/subdistricts.topo.json` | when switched on |
+| CD blocks (~6,400) | `data/admin/blocks.topo.json` | when switched on |
+| Villages (~585,000) | `data/villages/<state>.topo.json`, one file per state | per state, on demand |
+
+Village boundaries are large, so they load per state. With *Load automatically when zoomed in*,
+the states in view load once you zoom past the level you set (default 4×). With *Only the states
+I tick*, you choose them. Hover over the map to see the village, block, tehsil and district under
+the cursor. **Find a village** (Visualise tab) searches village names and zooms to the result.
+The choropleth can also use tehsils or blocks as units.
+
+Source: LGD / Survey of India village boundaries from
+[india-geodata](https://github.com/yashveeeeeeer/india-geodata) (CC0), simplified with mapshaper.
+That dataset has no village polygons for Arunachal Pradesh, Himachal Pradesh, Jammu & Kashmir,
+Ladakh, Manipur, Meghalaya, Mizoram, Nagaland and Sikkim. Boundaries are for orientation only
+and are not survey-accurate.
+
 ## Protected-area locations and boundaries
 
 The gazetteer starts with **41 protected areas** that appear in the Achanakmar articles. Their
@@ -163,9 +187,11 @@ js/extract.js         PA detection, theme tagging, date parsing, .docx/.csv impo
 data/articles.json            articles (source of truth in the repo)
 data/protected_areas.json     gazetteer: id, name, type, states, lat, lon, area_km2, aliases
 data/india_*.geojson          country, state (37) and district (~820) boundaries, simplified
+data/admin/                   sub-district (tehsil) and block boundaries (TopoJSON)
+data/villages/                village boundaries, one TopoJSON per state + index.json
 scripts/docx_to_json.py       batch converter for PA Update .docx files
 sources/                      original .docx files uploaded through the website
-vendor/                       d3 v7, mammoth, jsPDF + autotable (bundled, so the site works offline)
+vendor/                       d3 v7, topojson-client, mammoth, jsPDF + autotable (bundled, so the site works offline)
 ```
 
 ## Data sources and credits
