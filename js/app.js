@@ -1,4 +1,5 @@
-import { THEMES, OTHER_THEME, themeById, PA_TYPES, detectPAs, detectThemes, parseDate, parseDocx, parseCSV, hashId, fixMojibake, findNewPACandidates } from './extract.js';
+import { THEMES, OTHER_THEME, themeById, PA_TYPES, detectPAs, detectThemes, parseDate, parseDocx, parseCSV, hashId, fixMojibake, findNewPACandidates, parseBulkText } from './extract.js';
+import { initLayout } from './layout.js';
 import { loadSettings, saveSettings, forgetToken, testConnection, publish } from './github.js';
 import { VIEWS, SEQ_SCHEMES, CAT_SCHEMES, BIVAR_SCHEMES, drawBoundaries, drawLegend, themeColor } from './viz.js';
 const d3 = window.d3;
@@ -18,7 +19,7 @@ export const DEFAULT_STYLE = {
   opacity: 0.9, symbolMax: 26, symbolScale: 1, cellSize: 14, pixelGap: 1, pixelRound: false, bandwidth: 22, dotSize: 3, dotValue: 1, arcBend: 0.25, arcMin: 1,
   labelPAs: true, labelStates: false, fontSize: 11, fontFamily: 'system-ui, -apple-system, Segoe UI, sans-serif',
   showAreaCircles: true, showUnmentioned: true, choroPoints: true, showLegend: true, legendPos: 'bottom-left',
-  unit: 'state', metric: 'articles', networkMode: 'pa-theme', networkGeo: false, timelineRows: 'theme', facetBy: 'period', periodYears: 5, tileShape: 'rounded',
+  unit: 'state', metric: 'articles', networkMode: 'pa-theme', networkGeo: false, timelineRows: 'theme', facetBy: 'period', periodYears: 5, yearStep: 1, tileShape: 'rounded',
   themeColors: {},
 };
 const PRESETS = {
@@ -33,7 +34,7 @@ const PRESETS = {
 const S = {
   base: { articles: [], pas: [] }, local: { articles: {}, pas: {}, deletedA: [], deletedP: [], style: {}, view: 'thematic', boundaries: null },
   geo: {}, style: { ...DEFAULT_STYLE }, view: 'thematic', filters: { from: null, to: null, themes: new Set(), collection: '', q: '', type: '' },
-  selection: null, editing: null, pickCb: null, zoomT: d3.zoomIdentity, sources: new Map(),
+  selection: null, editing: null, pickCb: null, zoomT: d3.zoomIdentity, sources: new Map(), dataset: 'main', dump: [],
 };
 function saveLocal() {
   S.local.style = diffStyle(); S.local.view = S.view;
@@ -49,7 +50,9 @@ const allPAs = () => {
   S.local.deletedP.forEach(id => m.delete(id));
   return [...m.values()];
 };
+const DUMP_KEY = 'pa-news-map.dump';
 const allArticles = () => {
+  if (S.dataset === 'dump') return S.dump;
   const m = new Map(S.base.articles.map(a => [a.id, a]));
   for (const [id, a] of Object.entries(S.local.articles)) m.set(id, a);
   S.local.deletedA.forEach(id => m.delete(id));
@@ -274,6 +277,7 @@ function viewIcon(id) {
     flows: '<path d="M4 18Q12 2 20 14" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="4" cy="18" r="2"/><circle cx="20" cy="14" r="2"/>',
     network: '<path d="M6 6L12 12L18 7M12 12L8 18M12 12l7 6" stroke="currentColor" stroke-width="1.6" fill="none"/><circle cx="6" cy="6" r="2"/><circle cx="12" cy="12" r="2.6"/><circle cx="18" cy="7" r="2"/><circle cx="8" cy="18" r="2"/><circle cx="19" cy="18" r="2"/>',
     timeline: '<path d="M3 19h18" stroke="currentColor" stroke-width="1.6"/><circle cx="6" cy="8" r="2"/><circle cx="11" cy="13" r="2"/><circle cx="15" cy="8" r="2"/><circle cx="19" cy="14" r="2"/>',
+    yeartheme: '<path d="M3 3h4v6H3zM8 6h4v3H8zM13 2h4v7h-4zM3 11h4v4H3zM8 11h4v4H8zM13 11h4v4h-4zM18 11h3v4h-3zM3 16h4v4H3zM13 16h4v4h-4z"/>',
     matrix: '<path d="M4 4h4v4H4zM10 4h4v4h-4z M16 10h4v4h-4zM4 10h4v4H4zM10 16h4v4h-4zM16 16h4v4h-4z"/>', multiples: '<path d="M3 3h8v8H3zM13 3h8v8h-8zM3 13h8v8H3zM13 13h8v8h-8z" fill="none" stroke="currentColor" stroke-width="1.5"/>',
   };
   return `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">${ic[id] || ''}</svg>`;
@@ -333,6 +337,7 @@ const VIEW_OPTS = {
   flows: [['arcBend', 'Arc curvature', 'range', [0, 0.6, 0.05]], ['arcMin', 'Min. shared articles', 'range', [1, 5, 1]]],
   network: [['networkMode', 'Network type', 'select', ['pa-theme', 'co-mention']], ['networkGeo', 'Anchor PAs to map position', 'check']],
   timeline: [['timelineRows', 'Rows', 'select', ['theme', 'pa']]],
+  yeartheme: [['yearStep', 'Years per column', 'range', [1, 10, 1]]],
   multiples: [['facetBy', 'One map per', 'select', ['period', 'theme']], ['periodYears', 'Years per period', 'range', [1, 10, 1]]],
 };
 const LABELS = { articles: 'Articles', pas: 'PAs mentioned', mentions: 'Mentions', density: 'Articles per PA', 'pa-theme': 'PA ↔ theme', 'co-mention': 'PA co-mentions', theme: 'Themes', pa: 'Protected areas', period: 'Time period', state: 'State', district: 'District', quantile: 'Quantile', equal: 'Equal interval', jenks: 'Natural breaks (Jenks)', continuous: 'Continuous' };
@@ -386,16 +391,17 @@ async function ensureDistricts() {
 function download(name, text, type = 'application/json') {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
-function svgString() {
-  const node = svg.node().cloneNode(true);
+function svgString(src = svg.node(), bg = S.style.bg) {
+  const node = src.cloneNode(true);
   node.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch { return []; } }).filter(t => /^(#map|\.halo-label|\.map-|\.lg|\.tile|\.rowlab|\.cv|\.facet|\.axis|\.state-label)/.test(t)).join('\n');
+  const css = [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch { return []; } }).filter(t => /^(\.mapsvg|\.halo-label|\.map-|\.lg|\.tile|\.rowlab|\.cv|\.facet|\.axis|\.state-label)/.test(t)).join('\n');
   const st = document.createElementNS('http://www.w3.org/2000/svg', 'style'); st.textContent = css; node.insertBefore(st, node.firstChild);
-  const bg = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%'); bg.setAttribute('fill', S.style.bg); node.insertBefore(bg, node.firstChild);
-  node.setAttribute('style', svg.attr('style'));
+  const bgr = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); bgr.setAttribute('width', '100%'); bgr.setAttribute('height', '100%'); bgr.setAttribute('fill', bg); if (bg !== 'none') node.insertBefore(bgr, node.firstChild);
+  node.setAttribute('style', src.getAttribute('style') || '');
   return new XMLSerializer().serializeToString(node);
 }
 $('#export-svg').addEventListener('click', () => download(`pa-map-${S.view}.svg`, svgString(), 'image/svg+xml'));
+export { svgString };
 $('#export-png').addEventListener('click', () => {
   const img = new Image(), W = +svg.attr('width'), H = +svg.attr('height'), sc = 2;
   img.onload = () => { const c = document.createElement('canvas'); c.width = W * sc; c.height = H * sc; const g = c.getContext('2d'); g.scale(sc, sc); g.drawImage(img, 0, 0); c.toBlob(b => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `pa-map-${S.view}.png`; a.click(); }); };
@@ -462,13 +468,14 @@ $('#article-form').addEventListener('submit', e => {
   };
   if (!same(pasSel, auto)) a.pas_manual = pasSel;
   if (!same(themesSel, autoT)) a.themes_manual = themesSel;
-  S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id);
-  dataChanged(); S.editing = null; f.reset(); formState = { pas: null, themes: null }; updateDetections();
+  if (S.dataset === 'dump') { S.dump = [...S.dump.filter(x => x.id !== a.id), a]; saveDump(); }
+  else { S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id); dataChanged(); } S.editing = null; f.reset(); formState = { pas: null, themes: null }; updateDetections();
   flash(`Saved “${a.headline}”. ${pasSel.length} PA(s) linked.`); buildFilters(); render();
 });
 $('#form-clear').addEventListener('click', () => { S.editing = null; formState = { pas: null, themes: null }; $('#form-title').textContent = 'Add an article'; setTimeout(updateDetections); });
 function deleteArticle(id) {
-  const a = D.articlesAll.find(x => x.id === id); if (!a || !confirm(`Delete “${a.headline}” from this browser's data?`)) return;
+  const a = D.articlesAll.find(x => x.id === id); if (!a || !confirm(`Delete “${a.headline}”?`)) return;
+  if (S.dataset === 'dump') { S.dump = S.dump.filter(x => x.id !== id); saveDump(); render(); return; }
   delete S.local.articles[id]; if (S.base.articles.some(x => x.id === id)) S.local.deletedA.push(id);
   dataChanged(); render();
 }
@@ -573,6 +580,7 @@ $('#boundary-clear').addEventListener('click', () => { S.local.boundaries = null
 async function boot() {
   try { Object.assign(S.local, JSON.parse(localStorage.getItem(LS) || '{}')); } catch { }
   S.style = { ...DEFAULT_STYLE, ...S.local.style }; S.view = S.local.view || 'thematic';
+  try { S.dump = JSON.parse(localStorage.getItem(DUMP_KEY) || '[]'); } catch { S.dump = []; }
   const v = Date.now(), j = u => fetch(u + (u.endsWith('.json') ? '?v=' + v : '')).then(r => (r.ok ? r.json() : null)).catch(() => null);
   const [pas, arts, country, states, paB] = await Promise.all([j('data/protected_areas.json'), j('data/articles.json'), j('data/india_country.geojson'), j('data/india_states.geojson'), j('data/pa_boundaries.geojson?v=' + v)]);
   if (!country) { $('#loading').textContent = 'Could not load map data. Open the site through a web server (GitHub Pages or "python -m http.server"), not by double-clicking index.html.'; return; }
@@ -581,7 +589,8 @@ async function boot() {
   if (paB) S.geo.paBoundaries = rewindFC(paB);
   if (S.style.showDistricts || S.style.unit === 'district') await ensureDistricts();
   derive(); buildViewPicker(); buildFilters(); buildStyle(); buildPAList(); updateDetections();
-  $('#loading').hidden = true; render(); initGitHub();
+  $('#loading').hidden = true; updateDataset(); render(); initGitHub();
+  initLayout({ S, getD: () => D, drawMapInto, svgString, VIEWS, flash, THEMES, OTHER_THEME, themeById });
   new ResizeObserver(() => { clearTimeout(boot._r); boot._r = setTimeout(render, 120); }).observe($('#stage'));
 }
 $('#zoom-in').addEventListener('click', () => svg.transition().call(zoom.scaleBy, 1.5));
@@ -675,3 +684,103 @@ function initGitHub() {
   updateSync();
   if (GH.s.token) connect(true);
 }
+
+/* ------------------------------------------------------------------ off-screen rendering (used by the PDF layout) */
+/** Draw any view into a hidden SVG at the given size and return it as a string.
+ *  legend: 'inside' | 'outside' | 'none'. useZoom: keep the map extent currently shown on screen. */
+export function drawMapInto({ viewId, W, H, styleOver = {}, useZoom = false, legend = 'inside' }) {
+  derive();
+  const st = { ...S.style, ...styleOver, title: '', showLegend: legend !== 'none', legendPos: styleOver.legendPos || S.style.legendPos };
+  const host = $('#offscreen'); host.innerHTML = '';
+  const sv = d3.select(host).append('svg').attr('class', 'mapsvg').attr('xmlns', 'http://www.w3.org/2000/svg').attr('viewBox', `0 0 ${W} ${H}`).attr('width', W).attr('height', H)
+    .attr('style', `background:${st.bg};font-family:${st.fontFamily};--fs:${st.fontSize}px;--ink:${st.textColor};--halo:${st.land}`);
+  const w = sv.append('g');
+  const L = { base: w.append('g'), viz: w.append('g'), bounds: w.append('g'), labels: w.append('g') }; L.legend = sv.append('g').attr('class', 'legend');
+  const view = VIEWS.find(v => v.id === viewId) || VIEWS[0];
+  let fitObj = S.geo.country;
+  if (useZoom && view.geo && S.ctx && viewId !== 'multiples') {
+    const t = S.zoomT, c = S.ctx;
+    const pts = [[0, 0], [c.W, 0], [c.W, c.H], [0, c.H], [c.W / 2, c.H / 2]].map(p => c.projection.invert(t.invert(p))).filter(p => p && isFinite(p[0]));
+    if (pts.length >= 4) fitObj = { type: 'MultiPoint', coordinates: pts };
+  }
+  const projection = d3.geoMercator().fitExtent([[8, 8], [W - 8, H - 8]], fitObj);
+  const ctx = { W, H, style: st, projection, path: d3.geoPath(projection), layers: L, geo: S.geo, pas: D.pas, paById: D.paById, articles: D.articles,
+    stateStats: D.stateStats, districtStats: D.districtStats, edges: D.edges, tip: () => {}, untip: () => {}, select: () => {}, surfaceRing: st.land, paShapes: matchPAShapes(D.pas) };
+  let blocks = [];
+  try { blocks = view.fn(ctx) || []; } catch (e) { console.error(e); blocks = [{ type: 'note', title: 'Could not draw this view', text: e.message }]; }
+  const isGeo = view.geo && viewId !== 'multiples';
+  if (isGeo) drawBoundaries(ctx);
+  w.selectAll('.pin').attr('transform', d => (d ? `translate(${d.x},${d.y})` : null)).attr('dx', d => d?.dx ?? null).attr('dy', d => d?.dy ?? null);
+  let legendSvg = null, legendW = 0, legendH = 0;
+  if (legend !== 'none') {
+    drawLegend(ctx, blocks);
+    if (legend === 'outside') {
+      const node = L.legend.node(), bb = node.getBBox();
+      const ls = d3.create('svg').attr('class', 'mapsvg').attr('xmlns', 'http://www.w3.org/2000/svg').attr('viewBox', `${bb.x} ${bb.y} ${bb.width} ${bb.height}`)
+        .attr('width', bb.width).attr('height', bb.height).attr('style', sv.attr('style').replace(/background:[^;]+;/, ''));
+      [...node.childNodes].forEach(n => ls.node().appendChild(n.cloneNode(true)));
+      host.appendChild(ls.node()); legendSvg = svgString(ls.node(), 'none'); legendW = bb.width; legendH = bb.height; ls.remove();
+      L.legend.remove();
+    }
+  }
+  let kmPerPx = null;
+  if (isGeo) { const a = projection.invert([W / 2 - 50, H / 2]), b = projection.invert([W / 2 + 50, H / 2]); kmPerPx = (d3.geoDistance(a, b) * 6371.0088) / 100; }
+  const out = { svg: svgString(sv.node(), st.bg), legendSvg, legendW, legendH, kmPerPx, geo: isGeo, name: view.name };
+  host.innerHTML = '';
+  return out;
+}
+
+/* ------------------------------------------------------------------ dump many articles + dataset switch */
+function saveDump() { try { localStorage.setItem(DUMP_KEY, JSON.stringify(S.dump)); } catch { flash('The dump is too large to keep after a reload – it is still available until you close the page.'); } updateDataset(); }
+function updateDataset() {
+  const sel = $('#dataset');
+  sel.innerHTML = `<option value="main">Main data (${allArticlesMainCount()})</option>` + (S.dump.length ? `<option value="dump">Dump (${S.dump.length})</option>` : '');
+  if (S.dataset === 'dump' && !S.dump.length) S.dataset = 'main';
+  sel.value = S.dataset; sel.hidden = !S.dump.length;
+  document.body.classList.toggle('dump-mode', S.dataset === 'dump');
+  $('#dump-actions').hidden = !S.dump.length;
+  $('#dump-count').textContent = S.dump.length ? `${S.dump.length} articles in the dump.` : '';
+}
+function allArticlesMainCount() { const d = S.dataset; S.dataset = 'main'; const n = allArticles().length; S.dataset = d; return n; }
+let dumpParsed = [];
+async function parseDumpInput() {
+  const coll = $('#dump-collection').value.trim();
+  let arts = parseBulkText($('#dump-text').value, coll);
+  for (const f of [...$('#dump-files').files]) {
+    try {
+      if (/\.docx$/i.test(f.name)) arts.push(...(await parseDocx(f)));
+      else if (/\.csv$/i.test(f.name)) arts.push(...parseCSV(await f.text()));
+      else if (/\.json$/i.test(f.name)) { const j = JSON.parse(await f.text()); (Array.isArray(j) ? j : j.articles || []).forEach(a => arts.push({ ...a, id: a.id || hashId((a.issue || '') + a.headline), date: a.date || parseDate(a.published_raw || '') })); }
+      else arts.push(...parseBulkText(await f.text(), coll || f.name.replace(/\.\w+$/, '')));
+    } catch (e) { flash(`Could not read ${f.name}: ${e.message}`); }
+  }
+  if (coll) arts.forEach(a => (a.collection ||= coll));
+  const seen = new Set(); dumpParsed = arts.filter(a => !seen.has(a.id) && seen.add(a.id));
+  const pas = allPAs(), dated = dumpParsed.filter(a => a.date).length;
+  const linked = dumpParsed.filter(a => detectPAs(a.headline + ' ' + a.description, pas).length).length;
+  $('#dump-preview').innerHTML = dumpParsed.length ? `<p><b>${dumpParsed.length}</b> articles recognised · ${dated} with a date · ${linked} mention a known protected area.</p>
+    <ol class="small dump-list">${dumpParsed.slice(0, 60).map(a => `<li><b>${esc(a.headline.slice(0, 90))}</b> <span class="muted">${esc(a.published_raw || 'no date')}</span></li>`).join('')}${dumpParsed.length > 60 ? `<li class="muted">… and ${dumpParsed.length - 60} more</li>` : ''}</ol>
+    <div class="row"><button class="primary" id="dump-visualise">Visualise as a separate dump</button><button id="dump-replace">Replace current dump</button><button id="dump-main">Add to main data</button></div>
+    <p class="small muted">A dump is only for exploring: it doesn't change the main data or your GitHub repo.</p>` : '<p class="muted">Nothing recognised yet. Paste text or choose files.</p>';
+}
+$('#dump-parse').addEventListener('click', parseDumpInput);
+$('#dump-preview').addEventListener('click', e => {
+  const id = e.target.id; if (!['dump-visualise', 'dump-replace', 'dump-main'].includes(id)) return;
+  if (id === 'dump-main') {
+    dumpParsed.forEach(a => { S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id); });
+    S.dataset = 'main'; dataChanged(); flash(`Added ${dumpParsed.length} articles to the main data.`);
+  } else {
+    const m = new Map((id === 'dump-replace' ? [] : S.dump).map(a => [a.id, a])); dumpParsed.forEach(a => m.set(a.id, a));
+    S.dump = [...m.values()]; S.dataset = 'dump'; saveDump(); flash(`Showing the dump: ${S.dump.length} articles. Pick a view below.`);
+  }
+  dumpParsed = []; $('#dump-preview').innerHTML = ''; $('#dump-text').value = ''; $('#dump-files').value = '';
+  updateDataset(); S.filters = { from: null, to: null, themes: new Set(), collection: '', q: '', type: '' }; buildFilters(); render();
+  $('#dump-actions').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+$('#dump-actions').addEventListener('click', e => {
+  const b = e.target.closest('[data-goto]');
+  if (b) { const [view, opt, val] = b.dataset.goto.split(':'); if (opt) { S.style[opt] = isNaN(+val) ? val : +val; buildStyle(); } S.dataset = S.dump.length ? 'dump' : 'main'; updateDataset(); S.view = view; S.zoomT = d3.zoomIdentity; svg.call(zoom.transform, d3.zoomIdentity); saveLocal(); render(); switchTab('viz-panel'); }
+  if (e.target.id === 'dump-to-main') { S.dump.forEach(a => { S.local.articles[a.id] = a; S.local.deletedA = S.local.deletedA.filter(x => x !== a.id); }); const n = S.dump.length; S.dump = []; S.dataset = 'main'; saveDump(); dataChanged(); buildFilters(); render(); flash(`Moved ${n} articles into the main data.`); }
+  if (e.target.id === 'dump-clear') { if (!confirm('Delete the whole dump?')) return; S.dump = []; S.dataset = 'main'; saveDump(); buildFilters(); render(); }
+});
+$('#dataset').addEventListener('change', e => { S.dataset = e.target.value; updateDataset(); S.filters = { from: null, to: null, themes: new Set(), collection: '', q: '', type: '' }; buildFilters(); render(); });

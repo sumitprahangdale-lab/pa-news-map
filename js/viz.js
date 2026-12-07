@@ -504,7 +504,9 @@ function timeline(ctx) {
       ctx, d => `<b>${d.a.headline}</b><div class="muted">${d.a.published_raw || d.a.date} · Issue ${d.a.issue || '–'}</div><div>${d.a.paIds.map(id => ctx.paById.get(id)?.name).filter(Boolean).slice(0, 6).join(', ')}</div>`,
       d => ({ kind: 'articles', id: [d.a.id], title: d.a.headline }));
   });
-  return byPA ? [{ type: 'cat', title: 'Dot colour = main theme', items: [...THEMES, OTHER_THEME].filter(t => arts.some(a => a.themes[0] === t.id)).map(t => ({ label: t.label, color: themeColor(style, t.id) })) }] : [];
+  const undated = ctx.articles.length - arts.length;
+  const note = undated ? [{ type: 'note', title: 'Undated', text: `${undated} article${undated > 1 ? 's have' : ' has'} no date and ${undated > 1 ? 'are' : 'is'} not shown.` }] : [];
+  return byPA ? [...note, { type: 'cat', title: 'Dot colour = main theme', items: [...THEMES, OTHER_THEME].filter(t => arts.some(a => a.themes[0] === t.id)).map(t => ({ label: t.label, color: themeColor(style, t.id) })) }] : note;
 }
 
 function matrix(ctx) {
@@ -529,6 +531,43 @@ function matrix(ctx) {
   return [sc.legend];
 }
 
+
+function yearTheme(ctx) {
+  const { style } = ctx;
+  const arts = ctx.articles.filter(a => a.year), undated = ctx.articles.length - arts.length;
+  const themes = [...THEMES, OTHER_THEME].filter(t => arts.some(a => a.themes.includes(t.id)));
+  const [y0, y1] = d3.extent(arts, a => a.year);
+  const step = Math.max(1, +style.yearStep || 1);
+  const bins = y0 == null ? [] : d3.range(Math.floor(y0 / step) * step, y1 + 1, step);
+  const lab = b => (step === 1 ? `${b}` : `${b}–${String(b + step - 1).slice(-2)}`);
+  const bh = Math.max(30, Math.min(80, ctx.H * 0.16));
+  const m = { l: Math.min(230, ctx.W * 0.3), r: 30, t: (style.title ? 76 : 30) + bh + 30, b: 60 };
+  const cw = Math.min(46, (ctx.W - m.l - m.r) / Math.max(1, bins.length)), ch = Math.min(40, (ctx.H - m.t - m.b) / Math.max(1, themes.length));
+  const cells = themes.flatMap((t, i) => bins.map((b, j) => { const list = arts.filter(a => a.year >= b && a.year < b + step && a.themes.includes(t.id)); return { t, b, i, j, v: list.length, list }; }));
+  const sc = seqScale(cells.map(c => c.v), style, `Articles per theme and ${step === 1 ? 'year' : step + '-year period'}`);
+  const g = ctx.layers.viz;
+  // totals per period as bars above the grid
+  const tot = bins.map(b => arts.filter(a => a.year >= b && a.year < b + step).length), tmax = d3.max(tot) || 1;
+  g.selectAll('rect.tb').data(bins).join('rect').attr('x', (b, j) => m.l + j * cw + 2).attr('width', cw - 4).attr('rx', 2)
+    .attr('y', (b, j) => m.t - 18 - (tot[j] / tmax) * bh).attr('height', (b, j) => (tot[j] / tmax) * bh).attr('fill', style.textColor).attr('fill-opacity', 0.35);
+  g.selectAll('text.tbv').data(bins.filter((b, j) => tot[j])).join('text').attr('class', 'cv').attr('text-anchor', 'middle')
+    .attr('x', b => m.l + bins.indexOf(b) * cw + cw / 2).attr('y', b => m.t - 22 - (tot[bins.indexOf(b)] / tmax) * bh).text(b => tot[bins.indexOf(b)]);
+  g.append('text').attr('class', 'rowlab').attr('x', m.l - 10).attr('y', m.t - 22).attr('text-anchor', 'end').text('All articles');
+  on(g.selectAll('rect.cell').data(cells).join('rect').attr('class', 'cell').attr('x', d => m.l + d.j * cw + 1).attr('y', d => m.t + d.i * ch + 1).attr('width', cw - 2).attr('height', ch - 2).attr('rx', 3)
+    .attr('fill', d => sc.color(d.v)), ctx, d => `<b>${d.t.label}</b><div>${lab(d.b)}: <b>${d.v}</b> article${d.v === 1 ? '' : 's'}</div>${d.list.slice(0, 4).map(a => `<div class="muted">• ${a.headline}</div>`).join('')}`,
+    d => (d.v ? { kind: 'articles', id: d.list.map(a => a.id), title: `${d.t.label} · ${lab(d.b)}` } : null));
+  g.selectAll('text.cv2').data(cells.filter(c => c.v && ch > 14 && cw > 16)).join('text').attr('class', 'cv').attr('text-anchor', 'middle').attr('pointer-events', 'none')
+    .attr('x', d => m.l + d.j * cw + cw / 2).attr('y', d => m.t + d.i * ch + ch / 2 + 4).style('fill', d => (d3.hcl(sc.color(d.v)).l < 55 ? '#fff' : '#1d2621')).text(d => d.v);
+  g.selectAll('text.rl').data(themes).join('text').attr('class', 'rowlab').attr('x', m.l - 10).attr('y', (t, i) => m.t + i * ch + ch / 2 + 4).attr('text-anchor', 'end').text(t => t.label)
+    .style('cursor', 'pointer').on('click', (e, t) => ctx.select({ kind: 'theme', id: t.id, title: t.label }));
+  const every = Math.ceil(bins.length / Math.max(1, (ctx.W - m.l - m.r) / 44));
+  g.selectAll('text.cl').data(bins.filter((b, j) => j % every === 0)).join('text').attr('class', 'rowlab').attr('text-anchor', 'end')
+    .attr('transform', b => `translate(${m.l + bins.indexOf(b) * cw + cw / 2 + 4},${m.t + themes.length * ch + 10}) rotate(-45)`).text(lab);
+  const out = [sc.legend];
+  if (undated) out.push({ type: 'note', title: 'Undated', text: `${undated} article${undated > 1 ? 's have' : ' has'} no date and ${undated > 1 ? 'are' : 'is'} not shown.` });
+  return out;
+}
+
 /* ------------------------------------------------------------------ registry */
 export const VIEWS = [
   { id: 'thematic',     name: 'Thematic map',          group: 'Point maps',     geo: true, fn: thematic,     desc: 'PA symbols by type, coloured by main theme, with approximate area.' },
@@ -545,6 +584,7 @@ export const VIEWS = [
   { id: 'flows',        name: 'Connection (arc) map',  group: 'Relations',      geo: true, fn: flows,        desc: 'Arcs join PAs that appear in the same article.' },
   { id: 'network',      name: 'Network graph',         group: 'Relations',      geo: false, fn: network,     desc: 'PA ↔ theme or PA co-mention network.' },
   { id: 'timeline',     name: 'Timeline',              group: 'Time & themes',  geo: false, fn: timeline,    desc: 'Articles over time, by theme or by PA.' },
+  { id: 'yeartheme',    name: 'Themes over time',      group: 'Time & themes',  geo: false, fn: yearTheme,   desc: 'Heat table of themes × years, with total articles per year on top.' },
   { id: 'matrix',       name: 'Theme matrix',          group: 'Time & themes',  geo: false, fn: matrix,      desc: 'Heat table of PAs × themes.' },
   { id: 'multiples',    name: 'Small multiples',       group: 'Time & themes',  geo: false, fn: smallMultiples, desc: 'One mini-map per period or theme.' },
 ];

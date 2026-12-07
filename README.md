@@ -22,7 +22,7 @@ applied to conservation news.
   (e.g. "Barnawapara WLS"). Click one, then **Pick location on map**, save, and every article that
   mentions it is linked straight away.
 
-## The 16 visualisations
+## The 17 visualisations
 
 | Group | Views |
 |---|---|
@@ -31,7 +31,7 @@ applied to conservation news.
 | Grid & surface | Pixel map · Hexbin map · Heatmap (kernel density) |
 | Schematic | Schematic tile map (equal tiles per state) · Dorling cartogram |
 | Relations | Connection (arc) map of PAs named in the same article · Network graph (PA ↔ theme or PA co-mentions) |
-| Time & themes | Timeline (by theme or by PA) · Theme matrix (PA × theme) · Small multiples (per period or theme) |
+| Time & themes | Timeline (by theme or by PA) · Themes over time (theme × year heat table) · Theme matrix (PA × theme) · Small multiples (per period or theme) |
 
 Click any symbol, area, pixel, tile or cell to list the matching articles, with the PA names
 highlighted in the text.
@@ -92,6 +92,39 @@ The first line is the collection name (e.g. `Achanakmar WLS TR`), followed by a 
 |---|---|---|---|---|
 | 1 | 41&42 | Apr-03 | GIS based maps for Tiger habitat areas | The Union Ministry … |
 
+## Dump many articles at once
+
+*Add / data → Dump many articles at once* takes any amount of pasted text or files:
+
+* a table copied from Word or Excel (tab-separated, with or without a header row);
+* plain text with one article per block: headline on the first line, an optional date line
+  (`Oct-05`, `March 2019`, `2021-05`) and issue line (`Issue 58`), then the text. Separate the
+  articles with an empty line or `---`;
+* `.docx`, `.csv`, `.json`, `.txt` or `.md` files.
+
+Click **Visualise as a separate dump** to explore the articles without touching the main data
+(switch between *Main data* and *Dump* at the top). Shortcuts open a timeline by theme, themes over
+time, a map per theme or per period, the thematic map, the theme matrix, the network or the choropleth.
+All 17 views work on a dump. **Move dump into main data** keeps the articles and publishes them if
+you're connected to GitHub.
+
+## PDF layout
+
+**PDF layout** (top bar) opens a page composer with a live preview:
+
+* paper A5–A2, Letter or Legal, portrait or landscape, margins and page frame;
+* title, subtitle, author, date and a coloured rule;
+* 1–4 maps per page, each any of the 17 views, arranged automatically, side by side, stacked or in a grid;
+  map 1 can keep the area you zoomed to on screen;
+* legend inside each map, in a panel at the right or at the bottom, or hidden; north arrow and scale bar;
+* font (Helvetica, Times, Courier), title and text size, title and accent colours, map text size;
+* notes, sources and credits, the active filters, page numbers;
+* an optional table of all shown articles (headline list or full text) on the following pages;
+* map resolution 150/200/300 dpi.
+
+Map colours, boundaries and symbols come from the Style tab, and the data from the current filters.
+Layout settings are remembered in your browser.
+
 ## Protected-area locations and boundaries
 
 The gazetteer starts with **41 protected areas** that appear in the Achanakmar articles. Their
@@ -124,6 +157,7 @@ index.html            page layout
 css/style.css         styles
 js/app.js             data loading, filters, style panel, forms, export
 js/viz.js             the 16 visualisations + legend + boundaries
+js/layout.js          PDF layout composer (jsPDF)
 js/github.js          publish changes from the website to the repo (GitHub API)
 js/extract.js         PA detection, theme tagging, date parsing, .docx/.csv import
 data/articles.json            articles (source of truth in the repo)
@@ -131,7 +165,7 @@ data/protected_areas.json     gazetteer: id, name, type, states, lat, lon, area_
 data/india_*.geojson          country, state (37) and district (~820) boundaries, simplified
 scripts/docx_to_json.py       batch converter for PA Update .docx files
 sources/                      original .docx files uploaded through the website
-vendor/                       d3 v7 and mammoth (bundled, so the site works offline)
+vendor/                       d3 v7, mammoth, jsPDF + autotable (bundled, so the site works offline)
 ```
 
 ## Data sources and credits
@@ -139,4 +173,4 @@ vendor/                       d3 v7 and mammoth (bundled, so the site works offl
 * Articles: *Protected Area Update* (Kalpavriksh). Credit the newsletter when you publish.
 * State and district boundaries: [datta07/INDIAN-SHAPEFILES](https://github.com/datta07/INDIAN-SHAPEFILES),
   simplified with mapshaper. Boundaries are for visualisation only.
-* Libraries: [D3](https://d3js.org) (ISC), [mammoth.js](https://github.com/mwilliamson/mammoth.js) (BSD-2).
+* Libraries: [D3](https://d3js.org) (ISC), [mammoth.js](https://github.com/mwilliamson/mammoth.js) (BSD-2), [jsPDF](https://github.com/parallax/jsPDF) and [jsPDF-AutoTable](https://github.com/simonbengtsson/jsPDF-AutoTable) (MIT).

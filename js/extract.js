@@ -160,3 +160,62 @@ export function findNewPACandidates(text, pas) {
   }
   return [...out];
 }
+
+/** Turn a pasted dump of many articles into article objects.
+ *  Understands: (1) tables copied from Word/Excel (tab-separated, header row optional),
+ *  (2) plain text with articles separated by blank lines or lines like ---, ***, ===. */
+export function parseBulkText(text, collection = '') {
+  text = fixMojibake(text || '').replace(/\r/g, '');
+  const lines = text.split('\n');
+  const tabbed = lines.filter(l => l.includes('\t')).length;
+  const out = [];
+  const mk = (o) => {
+    const a = { issue: o.issue || '', published_raw: o.date || '', headline: (o.headline || '').trim(), description: (o.description || '').trim(), source: o.source || 'Protected Area Update', collection: o.collection || collection, url: o.url || '' };
+    if (!a.headline && !a.description) return;
+    if (!a.headline) a.headline = a.description.split(/(?<=[.!?])\s/)[0].slice(0, 140);
+    a.date = parseDate(a.published_raw); a.id = hashId(a.issue + a.headline); out.push(a);
+  };
+  if (tabbed >= Math.max(2, lines.filter(l => l.trim()).length * 0.5)) {
+    const rows = lines.filter(l => l.trim()).map(l => l.split('\t').map(c => c.trim()));
+    const hdr = rows[0].map(h => h.toLowerCase());
+    const has = hdr.some(h => /headline|title|description|issue|date|published/.test(h));
+    const col = (...k) => hdr.findIndex(h => k.some(x => h.includes(x)));
+    let ci = has ? { issue: col('issue'), date: col('published', 'date'), head: col('headline', 'title'), desc: col('description', 'text', 'summary'), url: col('url', 'link'), coll: col('collection', 'file') } : null;
+    if (!ci) { // no header: guess the columns – the longest is the text, a date-like one is the date
+      const n = Math.max(...rows.map(r => r.length));
+      const avg = i => d3mean(rows.map(r => (r[i] || '').length));
+      const order = [...Array(n).keys()].sort((a, b) => avg(b) - avg(a));
+      const dateCol = [...Array(n).keys()].find(i => rows.filter(r => parseDate(r[i] || '') && (r[i] || '').length < 20).length > rows.length / 2);
+      const issueCol = [...Array(n).keys()].find(i => i !== dateCol && rows.filter(r => /^\d+(&\d+)?$/.test(r[i] || '')).length > rows.length / 2 && avg(i) < 8);
+      ci = { desc: order[0], head: order[1] ?? -1, date: dateCol ?? -1, issue: issueCol ?? -1, url: -1, coll: -1 };
+    }
+    for (const r of has ? rows.slice(1) : rows) {
+      const g = k => (ci[k] >= 0 ? r[ci[k]] || '' : '');
+      mk({ issue: g('issue'), date: g('date'), headline: g('head'), description: g('desc'), url: g('url'), collection: g('coll') });
+    }
+    return out;
+  }
+  const blocks = text.split(/\n\s*(?:-{3,}|\*{3,}|={3,}|_{3,})\s*\n|\n\s*\n(?=\s*\S)/).map(b => b.trim()).filter(Boolean);
+  // merge blocks that are only a headline (short, no full stop) with the following paragraph
+  const merged = [];
+  for (let i = 0; i < blocks.length; i++) {
+    const b = blocks[i];
+    if (b.length < 160 && !/[.!?]$/.test(b) && !b.includes('\n') && blocks[i + 1]) { merged.push(b + '\n' + blocks[i + 1]); i++; } else merged.push(b);
+  }
+  for (const b of merged) {
+    const ls = b.split('\n').map(l => l.trim()).filter(Boolean);
+    let headline = '', date = '', issue = '';
+    const meta = [];
+    while (ls.length > 1 && ls[0].length < 160 && !/[.!?]$/.test(ls[0])) meta.push(ls.shift());
+    for (const m of meta) {
+      const im = m.match(/issue\s*(?:no\.?)?\s*[:#]?\s*([\d&\-]+)/i); if (im && !issue) { issue = im[1]; continue; }
+      if (!date && /^[\w\s,.\-/']{3,24}$/.test(m) && parseDate(m) && /\d/.test(m) && m.split(/\s+/).length <= 4) { date = m; continue; }
+      if (!headline) headline = m; else headline += ' – ' + m;
+    }
+    const body = ls.join(' ');
+    if (!date) { const dm = body.match(/\b((?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[\s\-']+\d{2,4}|\d{4}-\d{2})\b/); if (dm) date = dm[1]; }
+    mk({ headline, description: body, date, issue });
+  }
+  return out;
+}
+const d3mean = arr => (arr.length ? arr.reduce((s, v) => s + v, 0) / arr.length : 0);
